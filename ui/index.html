@@ -253,6 +253,20 @@
   .ending-card h4 { margin: 0 0 6px; font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .ending-card p { margin: 3px 0; font-size: 11.6px; color: var(--muted); line-height: 1.45; }
   .pill.err { color: #ff9c92; border-color: rgba(255,95,86,.45); background: rgba(255,95,86,.12); }
+  .gar-prop-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 6px;
+    max-height: 205px; overflow-y: auto; padding-right: 4px; margin-top: 8px;
+  }
+  .gar-prop-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px;
+    font-size: 11.8px;
+  }
+  .gar-queue-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(45,212,191,.06); border: 1px solid var(--live-border); border-radius: 7px;
+    padding: 5px 9px; margin-top: 5px; font-size: 11.8px;
+  }
 </style>
 </head>
 <body data-zone="save">
@@ -282,6 +296,7 @@
         <div class="nav-item" data-tab="player" data-zone="save">🧬 角色、侧写与好感</div>
         <div class="nav-item" data-tab="world" data-zone="save">🎒 弹药与迷雾</div>
         <div class="nav-item" data-tab="weapons" data-zone="save">🔫 枪械与商店解锁</div>
+        <div class="nav-item" data-tab="garage" data-zone="save">🚗 车库与违禁载具</div>
         <div class="nav-item" data-tab="perfect" data-zone="save">🏆 结局前置 / 筹备</div>
         <div class="nav-item" data-tab="guide" data-zone="save">📖 隐藏数值图鉴</div>
       </div>
@@ -438,6 +453,75 @@
             </div>
           </div>
           <div id="wpnListBox" class="wpn-list">
+            <div class="hint">请先加载存档...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3C: GARAGES & CONTRABAND / POLICE / MILITARY VEHICLES -->
+      <section id="tab-garage" class="tab">
+        <div class="card">
+          <div class="card-title">
+            <span id="garUnlockTitle">🏢 车库与房产解锁（Unlock All Garages）</span>
+            <div class="controls">
+              <span id="garStatsPill" class="pill">未读取</span>
+              <button type="button" class="mini" id="btnGarUnlockAll">🔓 一键解锁全部标准车库</button>
+              <button type="button" class="mini" id="btnGarClearProps">清空勾选</button>
+            </div>
+          </div>
+          <div id="garUnlockHint" class="hint">
+            勾选要解锁的车库后，其<b>即将开放的空闲车位</b>会直接出现在下方「目标车位」下拉菜单中，一次保存即可同时<b>解锁车库 + 配好每辆车</b>。
+          </div>
+          <div style="margin-top:6px;">
+            <label class="chk"><input type="checkbox" id="chkGarShowExpProps" /> <span id="lblGarShowExpProps">显示实验性安全屋 / 未开放车库（6 处）</span></label>
+          </div>
+          <div id="garPropGrid" class="gar-prop-grid"><div class="hint">请先加载存档...</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span id="garAssignTitle">🎯 分车库自选配车（含警车 / 军用 / 武装飞行器 / 违禁载具）</span>
+            <span id="garQueueBadge" class="pill">未安排车辆</span>
+          </div>
+          <div id="garAssignHint" class="hint" style="margin-bottom:8px;">
+            说明：<b>军用载具 / 飞行器 / 急救警用重车</b>通过 <code>ScooterBros 呼叫槽</code> 伪装成普通公路车登记，切回游戏在空旷处打开手机呼叫即可生成（<b>切勿打开车库门，易穿模爆炸</b>）。带炮塔/火箭弹的载具可勾选<b>武装版 (Armed)</b>。所有违禁/军警/实验载具写入均已自动启用实验标志（请保留自动备份）。
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;">
+            <span id="lblGarSpot" class="hint"><strong>目标车库/车位：</strong></span>
+            <select id="garSpotSelect" style="flex:1;min-width:250px;"></select>
+            <input type="text" id="garPlateInp" maxlength="8" style="width:120px;text-transform:uppercase;font-family:var(--mono);" placeholder="车牌 如 VCP 01" />
+            <button type="button" class="mini" id="btnGarClearQueue">清空待添加队列</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px;">
+            <span id="lblGarSlotCar" class="hint"><strong>ScooterBros 呼叫槽车型：</strong></span>
+            <select id="garSlotCarSelect" style="min-width:190px;"></select>
+            <label class="chk"><input type="checkbox" id="chkGarAutoNextSpot" checked /> <span id="lblGarAutoNextSpot">添加后自动跳到下一空位</span></label>
+          </div>
+          <div id="garQueueBox"></div>
+        </div>
+
+        <div class="card">
+          <div class="subtabs" id="garSubTabs">
+            <button type="button" class="subtab-btn active" data-gtab="all">全部载具分类 (22)</button>
+            <button type="button" class="subtab-btn" data-gtab="police">警车 / 特警涂装 (67)</button>
+            <button type="button" class="subtab-btn" data-gtab="owned">已拥有车辆管理</button>
+          </div>
+          <div id="garFilterWrap">
+            <div class="chip-bar" id="garClassChips"></div>
+            <div class="wpn-toolbar">
+              <input type="text" id="garSearchInp" class="wpn-search" placeholder="搜索车辆名或模型 ID（如 Rhino / LAZER / Buzzard / APC / Tempesta / Police）" />
+              <label class="chk" id="lblGarOnlyDonor"><input type="checkbox" id="chkGarOnlyDonor" checked /> <span id="txtGarOnlyDonor">仅看有可用配置</span></label>
+              <label class="chk" id="lblGarOnlyContraband"><input type="checkbox" id="chkGarOnlyContraband" /> <span id="txtGarOnlyContraband">仅看军警/飞行/违禁</span></label>
+              <label class="chk" id="lblGarOnlyArmed"><input type="checkbox" id="chkGarOnlyArmed" /> <span id="txtGarOnlyArmed">仅看可武装</span></label>
+            </div>
+          </div>
+          <div id="garPoliceFilterWrap" class="hidden">
+            <div class="chip-bar" id="garPoliceChips"></div>
+            <div class="wpn-toolbar">
+              <input type="text" id="garPoliceSearchInp" class="wpn-search" placeholder="搜索警车涂装名（如 Tempesta / Buffalo / Stanier / Bison / Coquette / Lowline）" />
+            </div>
+          </div>
+          <div id="garListBox" class="wpn-list">
             <div class="hint">请先加载存档...</div>
           </div>
         </div>
@@ -643,6 +727,7 @@ function applyStaticI18n() {
     player: ["🧬 角色、侧写与好感", "🧬 Stats, Profile & Bond"],
     world: ["🎒 弹药、消耗品与迷雾", "🎒 Ammo, Consumables & Fog"],
     weapons: ["🔫 枪械与商店解锁", "🔫 Weapons & Shop Unlock"],
+    garage: ["🚗 车库与违禁载具", "🚗 Garages & Vehicles"],
     perfect: ["🏆 结局前置 / 筹备", "🏆 Endings & Heist Prep"],
     guide: ["📖 隐藏数值图鉴", "📖 Hidden Values Guide"],
   };
@@ -735,6 +820,44 @@ function applyStaticI18n() {
   setText("txtWpnOnlyUnowned", "仅看未拥有", "Unowned only");
   setText("txtWpnOnlyShopLocked", "仅看商店未解锁", "Shop-locked only");
   setText("btnWpnSelectFiltered", "全选当前筛选", "Select Filtered");
+
+  // Tab Garage
+  setText("garUnlockTitle", "🏢 车库与房产解锁（Unlock All Garages）", "🏢 Unlock Garages & Properties");
+  setText("btnGarClearProps", "清空勾选", "Clear");
+  setHtml(
+    "garUnlockHint",
+    "勾选要解锁的车库后，其<b>即将开放的空闲车位</b>会直接出现在下方「目标车位」下拉菜单中，一次保存即可同时<b>解锁车库 + 配好每辆车</b>。",
+    "Checked garages immediately expose their <b>upcoming free spots</b> in the Target Spot selector below, so one save unlocks garages AND assigns cars together."
+  );
+  setText("lblGarShowExpProps", "显示实验性安全屋 / 未开放车库（6 处）", "Show experimental safehouses / unavailable garages");
+  setText("garAssignTitle", "🎯 分车库自选配车（含警车 / 军用 / 武装飞行器 / 违禁载具）", "🎯 Per-Garage Vehicle Picker (Police / Military / Armed / Aircraft)");
+  setHtml(
+    "garAssignHint",
+    "说明：<b>军用载具 / 飞行器 / 急救警用重车</b>通过 <code>ScooterBros 呼叫槽</code> 伪装成普通公路车登记，切回游戏在空旷处打开手机呼叫即可生成（<b>切勿打开车库门，易穿模爆炸</b>）。带炮塔/火箭弹的载具可勾选<b>武装版 (Armed)</b>。所有违禁/军警/实验载具写入均已自动启用实验标志（请保留自动备份）。",
+    "Note: <b>Military / Aircraft / Heavy Emergency</b> vehicles use a <code>ScooterBros call slot</code> (disguised as a road car). Summon them outdoors via the phone app (<b>do NOT open the garage door or they may clip &amp; explode</b>). Armed variants equip turrets/rocket pods. Experimental flag activates automatically (keep backups)."
+  );
+  setHtml("lblGarSpot", "<strong>目标车库/车位：</strong>", "<strong>Target Spot:</strong>");
+  setHtml("lblGarSlotCar", "<strong>ScooterBros 呼叫槽车型：</strong>", "<strong>ScooterBros Call Slot:</strong>");
+  setText("lblGarAutoNextSpot", "添加后自动跳到下一空位", "Auto-advance to next free spot");
+  setText("btnGarClearQueue", "清空待添加队列", "Clear Queue");
+  const gPlate = document.getElementById("garPlateInp");
+  if (gPlate) gPlate.placeholder = t("车牌 如 VCP 01", "Plate e.g. VCP 01");
+  const gTabMap = {
+    all: ["全部载具分类 (22)", "All Classes (22)"],
+    police: ["警车 / 特警涂装 (67)", "Police & Patrol (67)"],
+    owned: ["已拥有车辆管理", "Owned Vehicles"],
+  };
+  document.querySelectorAll("#garSubTabs .subtab-btn").forEach(btn => {
+    const pair = gTabMap[btn.dataset.gtab];
+    if (pair) btn.textContent = t(pair[0], pair[1]);
+  });
+  const gSearch = document.getElementById("garSearchInp");
+  if (gSearch) gSearch.placeholder = t("搜索车辆名或模型 ID（如 Rhino / LAZER / Buzzard / APC / Tempesta / Police）", "Search vehicle or model ID (e.g. Rhino / LAZER / Buzzard / APC / Tempesta)");
+  const gPSearch = document.getElementById("garPoliceSearchInp");
+  if (gPSearch) gPSearch.placeholder = t("搜索警车涂装名（如 Tempesta / Buffalo / Stanier / Bison / Coquette / Lowline）", "Search police car (e.g. Tempesta / Buffalo / Stanier / Bison / Coquette)");
+  setText("txtGarOnlyDonor", "仅看有可用配置", "Has build record");
+  setText("txtGarOnlyContraband", "仅看军警/飞行/违禁", "Military / Emergency / Air");
+  setText("txtGarOnlyArmed", "仅看可武装", "Armed only");
 
   // Tab Perfect
   setText("endingCardTitle", "🌟 终章最佳结局硬门槛体检（Two Years Later · 家庭团聚）", "🌟 Finale Best-Ending Hard Checks (Two Years Later)");
@@ -963,6 +1086,7 @@ function renderAll() {
   renderPlayerAndWorld(d);
   renderAmmoAndFog(d);
   renderWeapons(d);
+  renderGarage(d);
   renderGuideTelemetry(d);
   renderPerfect(d);
   renderBackups(d.backups || []);
@@ -2109,8 +2233,552 @@ function collectEdits() {
 
   if (statChanges.length) edits.stats = statChanges;
 
+  // 7. Garages, Properties, Contraband / Police / Military Vehicles, Plates, Trackers & Removals
+  const gEdit = {};
+  let garNeedsExp = false;
+  if (GARAGE_SEL.giveProps.size) {
+    gEdit.properties = { give: Array.from(GARAGE_SEL.giveProps) };
+    const pMap = Object.fromEntries(((d.garage && d.garage.properties) || []).map(p => [p.id, p]));
+    for (const pid of GARAGE_SEL.giveProps) {
+      if (pMap[pid] && pMap[pid].experimental) garNeedsExp = true;
+    }
+  }
+  if (GARAGE_SEL.queue.length) {
+    gEdit.add = GARAGE_SEL.queue.map(q => {
+      const ent = { model: q.model };
+      if (q.spot && q.spot !== "auto") ent.spot = q.spot;
+      if (q.plate) ent.plate = q.plate;
+      if (q.edition) ent.edition = true;
+      if (q.policeSpec) {
+        ent.policeSpec = true;
+        garNeedsExp = true;
+      } else if (q.police) {
+        ent.police = true;
+        if (q.variant) ent.variant = q.variant;
+        garNeedsExp = true;
+      }
+      if (q.slotModel) {
+        ent.slotModel = q.slotModel;
+        garNeedsExp = true;
+        if (q.armed) ent.armed = true;
+      }
+      if (q.needsExp) garNeedsExp = true;
+      return ent;
+    });
+  }
+  if (GARAGE_SEL.removeKeys.size) {
+    gEdit.remove = Array.from(GARAGE_SEL.removeKeys);
+  }
+  if (GARAGE_SEL.untrackKeys.size) {
+    gEdit.untrack = Array.from(GARAGE_SEL.untrackKeys);
+    garNeedsExp = true;
+  }
+  const plateEdits = [];
+  for (const [k, info] of GARAGE_SEL.plateChanges.entries()) {
+    if (info.to !== info.from) {
+      plateEdits.push({ key: k, from: info.from, to: info.to });
+    }
+  }
+  if (plateEdits.length) gEdit.plates = plateEdits;
+  if (Object.keys(gEdit).length) {
+    if (garNeedsExp) gEdit.experimental = true;
+    edits.garage = gEdit;
+  }
+
   return edits;
 }
+
+// ---------------- Garages & Contraband / Police / Military Vehicles ----------------
+const GARAGE_SEL = {
+  slotDir: null,
+  subTab: "all",
+  cls: "all",
+  search: "",
+  onlyDonor: true,
+  onlyContraband: false,
+  onlyArmed: false,
+  policeFilter: "all",
+  policeSearch: "",
+  showExpProps: false,
+  selectedSpot: "auto",
+  giveProps: new Set(),
+  queue: [],
+  removeKeys: new Set(),
+  untrackKeys: new Set(),
+  plateChanges: new Map(),
+};
+
+function _garKindLabel(p) {
+  if (p.kind === "edition") return t("限定版", "Edition");
+  if (p.kind === "safehouse") return t("安全屋(实验)", "Safehouse (Exp)");
+  if (p.kind === "unavailable") return t("未开放(实验)", "Unavailable (Exp)");
+  if (p.kind === "story") return t("剧情房产", "Story");
+  if (p.sold) return t("房地产车库", "Real Estate");
+  if (p.storyGiven) return t("剧情车库", "Story Garage");
+  return t("车库", "Garage");
+}
+
+function _garSanitizePlate(s) {
+  return String(s || "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").slice(0, 8);
+}
+
+function _garAllCandidateSpots(g) {
+  if (!g) return [];
+  const usedByQueue = new Set(GARAGE_SEL.queue.map(q => q.spot).filter(s => s && s !== "auto"));
+  const out = [];
+  const propMap = Object.fromEntries((g.properties || []).map(p => [p.id, p]));
+  const ownedSpotIds = new Set();
+
+  for (const s of (g.spots || [])) {
+    ownedSpotIds.add(s.id);
+    const pName = (propMap[s.property] && propMap[s.property].label) || s.label || s.property;
+    const isQ = usedByQueue.has(s.id);
+    const statusText = !s.free ? t("已占用", "Occupied") : (isQ ? t("已排入队列", "Queued") : t("空闲", "Free"));
+    out.push({
+      id: s.id,
+      free: !!s.free && !isQ,
+      ambient: !!s.ambient,
+      label: `${pName} · ${s.ambient ? t("室外车位", "Driveway") : t("车位", "Spot")} ${Number(s.index) + 1} [${statusText}]`,
+    });
+  }
+  for (const pid of GARAGE_SEL.giveProps) {
+    const p = propMap[pid];
+    if (!p || p.owned) continue;
+    for (const vs of (p.virtualSpots || [])) {
+      if (ownedSpotIds.has(vs.id)) continue;
+      const isQ = usedByQueue.has(vs.id);
+      const statusText = vs.occupiedBy
+        ? t(`预留:${vs.occupiedBy}`, `Reserved: ${vs.occupiedBy}`)
+        : (isQ ? t("已排入队列", "Queued") : t("待解锁·空闲", "Will Unlock · Free"));
+      out.push({
+        id: vs.id,
+        free: !vs.occupiedBy && !isQ,
+        ambient: !!vs.ambient,
+        label: `${p.label} · ${vs.ambient ? t("室外车位", "Driveway") : t("车位", "Spot")} ${Number(vs.index) + 1} [${statusText}]`,
+      });
+    }
+  }
+  return out;
+}
+
+function _garRefreshSpotSelect(g) {
+  const sel = document.getElementById("garSpotSelect");
+  if (!sel || !g) return;
+  const spots = _garAllCandidateSpots(g);
+  const prev = GARAGE_SEL.selectedSpot;
+  sel.innerHTML = `<option value="auto">${t("自动分配任意空闲室内车位", "Auto-assign any free indoor spot")}</option>` +
+    spots.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.label)}</option>`).join("");
+  if (prev === "auto" || spots.some(s => s.id === prev)) sel.value = prev;
+  else { sel.value = "auto"; GARAGE_SEL.selectedSpot = "auto"; }
+}
+
+function _garAdvanceSpot(g) {
+  if (!document.getElementById("chkGarAutoNextSpot")?.checked) return;
+  const spots = _garAllCandidateSpots(g);
+  const nextFree = spots.find(s => s.free && !s.ambient) || spots.find(s => s.free);
+  GARAGE_SEL.selectedSpot = nextFree ? nextFree.id : "auto";
+  _garRefreshSpotSelect(g);
+}
+
+function _garQueueBadgeUpdate() {
+  const b = document.getElementById("garQueueBadge");
+  if (b) {
+    const parts = [];
+    if (GARAGE_SEL.giveProps.size) parts.push(t(`解锁车库 ${GARAGE_SEL.giveProps.size}`, `Unlock ${GARAGE_SEL.giveProps.size} garages`));
+    if (GARAGE_SEL.queue.length) parts.push(t(`待添加 ${GARAGE_SEL.queue.length} 辆`, `Add ${GARAGE_SEL.queue.length} cars`));
+    if (GARAGE_SEL.removeKeys.size) parts.push(t(`移除 ${GARAGE_SEL.removeKeys.size}`, `Remove ${GARAGE_SEL.removeKeys.size}`));
+    if (GARAGE_SEL.untrackKeys.size) parts.push(t(`去追踪器 ${GARAGE_SEL.untrackKeys.size}`, `Untrack ${GARAGE_SEL.untrackKeys.size}`));
+    if (GARAGE_SEL.plateChanges.size) parts.push(t(`改牌 ${GARAGE_SEL.plateChanges.size}`, `Plates ${GARAGE_SEL.plateChanges.size}`));
+    b.textContent = parts.length ? parts.join(" · ") : t("未安排车辆", "No changes queued");
+    b.className = "pill " + (parts.length ? "ok" : "");
+  }
+  const qBox = document.getElementById("garQueueBox");
+  if (!qBox) return;
+  if (!GARAGE_SEL.queue.length) {
+    qBox.innerHTML = "";
+    return;
+  }
+  qBox.innerHTML = GARAGE_SEL.queue.map((q, idx) => {
+    const tags = [];
+    if (q.policeSpec) tags.push(`<span class="pill warn">Police Spec</span>`);
+    else if (q.police) tags.push(`<span class="pill warn">${t("警车涂装", "Police Look")}</span>`);
+    if (q.slotModel) tags.push(`<span class="pill ok">${t("呼叫槽", "ScooterBros")}</span>`);
+    if (q.armed) tags.push(`<span class="pill warn">${t("武装版", "Armed")}</span>`);
+    if (q.plate) tags.push(`<span class="pill">${escHtml(q.plate)}</span>`);
+    return `
+      <div class="gar-queue-item">
+        <span><strong>#${idx + 1} ${escHtml(q.label)}</strong> ${tags.join(" ")} → <code>${escHtml(q.spot === "auto" ? t("自动车位", "Auto") : q.spot)}</code></span>
+        <button type="button" class="mini danger gar-q-rm" data-idx="${idx}">${t("移除", "Remove")}</button>
+      </div>`;
+  }).join("");
+  qBox.querySelectorAll(".gar-q-rm").forEach(btn => {
+    btn.addEventListener("click", () => {
+      GARAGE_SEL.queue.splice(Number(btn.dataset.idx), 1);
+      if (STATE.current?.garage) {
+        _garRefreshSpotSelect(STATE.current.garage);
+        _garQueueBadgeUpdate();
+      }
+    });
+  });
+}
+
+function renderGarage(d) {
+  const g = d.garage;
+  if (!g) return;
+  if (GARAGE_SEL.slotDir !== d.meta.slotDir) {
+    GARAGE_SEL.slotDir = d.meta.slotDir;
+    GARAGE_SEL.giveProps.clear();
+    GARAGE_SEL.queue = [];
+    GARAGE_SEL.removeKeys.clear();
+    GARAGE_SEL.untrackKeys.clear();
+    GARAGE_SEL.plateChanges.clear();
+    GARAGE_SEL.selectedSpot = "auto";
+  }
+
+  const ownedProps = (g.properties || []).filter(p => p.owned).length;
+  const stdUnowned = (g.properties || []).filter(p => !p.owned && !p.experimental);
+  const pill = document.getElementById("garStatsPill");
+  if (pill) {
+    pill.textContent = t(
+      `房产 ${ownedProps}/${(g.properties || []).length} · 车辆 ${(g.vehicles || []).length}/${g.maxVehicles} · 空车位 ${g.freeSpots}`,
+      `Owned ${ownedProps}/${(g.properties || []).length} · Cars ${(g.vehicles || []).length}/${g.maxVehicles} · Free Spots ${g.freeSpots}`
+    );
+  }
+  const btnAll = document.getElementById("btnGarUnlockAll");
+  if (btnAll) {
+    btnAll.textContent = t(`🔓 一键解锁全部标准车库 (${stdUnowned.length})`, `🔓 Unlock All Standard Garages (${stdUnowned.length})`);
+    btnAll.disabled = stdUnowned.length === 0;
+  }
+
+  const pGrid = document.getElementById("garPropGrid");
+  if (pGrid) {
+    const list = (g.properties || []).filter(p => GARAGE_SEL.showExpProps || !p.experimental || p.owned);
+    pGrid.innerHTML = list.map(p => {
+      const tagCls = p.owned ? "ok" : (p.experimental ? "warn" : "");
+      return `
+        <div class="gar-prop-item">
+          <div style="min-width:0;">
+            <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escHtml(p.label)}">${escHtml(p.label)}</div>
+            <div class="hint" style="font-size:10.5px;">${_garKindLabel(p)} · ${p.spotCount} ${t("车位", "spots")}</div>
+          </div>
+          ${p.owned
+            ? `<span class="pill ok">${t("已拥有", "Owned")}</span>`
+            : `<label class="chk" style="flex-shrink:0;"><input type="checkbox" class="gar-prop-chk" data-pid="${p.id}" ${GARAGE_SEL.giveProps.has(p.id) ? "checked" : ""} /> ${t("解锁", "Unlock")}</label>`}
+        </div>`;
+    }).join("") || `<div class="hint">${t("无待解锁车库", "No unlockable garages")}</div>`;
+    pGrid.querySelectorAll(".gar-prop-chk").forEach(chk => {
+      chk.addEventListener("change", () => {
+        if (chk.checked) GARAGE_SEL.giveProps.add(chk.dataset.pid);
+        else GARAGE_SEL.giveProps.delete(chk.dataset.pid);
+        _garRefreshSpotSelect(g);
+        _garQueueBadgeUpdate();
+      });
+    });
+  }
+
+  // Slot car dropdown (default Banshee)
+  const scSel = document.getElementById("garSlotCarSelect");
+  if (scSel && scSel.dataset.loadedSlot !== d.meta.slotDir) {
+    scSel.dataset.loadedSlot = d.meta.slotDir;
+    scSel.innerHTML = (g.slotCars || []).map(c =>
+      `<option value="${c.model}" ${c.model === g.slotDefault ? "selected" : ""}>${escHtml(c.label)} (0x${c.model})</option>`
+    ).join("");
+  }
+
+  _garRefreshSpotSelect(g);
+  document.querySelectorAll("#garSubTabs .subtab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.gtab === GARAGE_SEL.subTab);
+  });
+  document.getElementById("garFilterWrap")?.classList.toggle("hidden", GARAGE_SEL.subTab !== "all");
+  document.getElementById("garPoliceFilterWrap")?.classList.toggle("hidden", GARAGE_SEL.subTab !== "police");
+
+  // Class chips
+  const cBar = document.getElementById("garClassChips");
+  if (cBar) {
+    const chips = [{ key: "all", label: "全部", enLabel: "All", count: (g.catalogue || []).length }, ...(g.classes || [])];
+    cBar.innerHTML = chips.map(c =>
+      `<button type="button" class="chip-btn ${GARAGE_SEL.cls === c.key ? "active" : ""}" data-cls="${escHtml(c.key)}">${escHtml(LANG === "en" ? c.enLabel : c.label)} (${c.count})</button>`
+    ).join("");
+    cBar.querySelectorAll(".chip-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        GARAGE_SEL.cls = btn.dataset.cls;
+        renderGarage(STATE.current);
+      });
+    });
+  }
+
+  // Police filter chips
+  const pBar = document.getElementById("garPoliceChips");
+  if (pBar) {
+    const pDefs = [
+      ["all", "全部", "All"],
+      ["tested", "已实测涂装", "Tested"],
+      ["slicktop", "便衣无顶灯 (Slicktop)", "Slicktop"],
+      ["spec", "警用规格 Spec (实验)", "Police Spec (Exp)"],
+    ];
+    pBar.innerHTML = pDefs.map(([k, zh, en]) =>
+      `<button type="button" class="chip-btn ${GARAGE_SEL.policeFilter === k ? "active" : ""}" data-pf="${k}">${t(zh, en)}</button>`
+    ).join("");
+    pBar.querySelectorAll(".chip-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        GARAGE_SEL.policeFilter = btn.dataset.pf;
+        renderGarage(STATE.current);
+      });
+    });
+  }
+
+  renderGarageList(g);
+  _garQueueBadgeUpdate();
+}
+
+function renderGarageList(g) {
+  const box = document.getElementById("garListBox");
+  if (!box || !g) return;
+
+  if (GARAGE_SEL.subTab === "all") {
+    const q = GARAGE_SEL.search.trim().toLowerCase();
+    const rows = (g.catalogue || []).filter(x => {
+      if (GARAGE_SEL.cls !== "all" && x.class !== GARAGE_SEL.cls) return false;
+      if (GARAGE_SEL.onlyDonor && !x.hasDonor && !x.noRecord) return false;
+      if (GARAGE_SEL.onlyContraband && !["Military", "Emergency", "Aircraft"].includes(x.class) && !x.policeLook && !x.policeSpec) return false;
+      if (GARAGE_SEL.onlyArmed && !x.armed) return false;
+      if (q && !`${x.label} ${x.name} ${x.model} ${x.class} ${x.classZh}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (!rows.length) {
+      box.innerHTML = `<div class="hint">${t("当前筛选条件下没有匹配车辆。", "No matching vehicles for current filter.")}</div>`;
+      return;
+    }
+    const maxRender = rows.slice(0, 180);
+    box.innerHTML = maxRender.map(x => {
+      const clsTxt = LANG === "en" ? x.class : x.classZh;
+      const pills = [`<span class="pill">${escHtml(clsTxt)}</span>`];
+      if (x.owned) pills.push(`<span class="pill ok">${t("已拥有", "Owned")}</span>`);
+      if (x.tag === "edition") pills.push(`<span class="pill warn">${t("限定版", "Edition")}</span>`);
+      if (x.callable) pills.push(`<span class="pill ok">${t("可呼叫", "Callable")}</span>`);
+      else if (x.callableExp) pills.push(`<span class="pill warn">${t("呼叫(实验)", "Call (Exp)")}</span>`);
+      if (x.armed) pills.push(`<span class="pill warn">${t("可武装", "Armed")}</span>`);
+      if (x.policeLook) pills.push(`<span class="pill warn">${t("有警用外观", "Police Look")}</span>`);
+      if (x.crashWarn || x.crashWarnCall) pills.push(`<span class="pill err">${t("慎用", "Crash Risk")}</span>`);
+      const canCall = (x.callable || x.callableExp) && x.hasDonor && x.tag !== "edition";
+      const disAdd = (!x.hasDonor && !x.noRecord) || (x.tag === "edition" && x.editionMissing);
+      return `
+        <div class="wpn-row">
+          <div class="wpn-info">
+            <div class="wpn-title"><span>${escHtml(x.label)}</span>${pills.join("")}</div>
+            <div class="wpn-sub"><code>0x${x.model}</code>${x.name ? " · " + escHtml(x.name) : ""}${!x.hasDonor ? " · " + t("无配置记录", "No build record") : ""}</div>
+          </div>
+          <div class="wpn-actions" style="flex-wrap:wrap;justify-content:flex-end;">
+            ${canCall ? `<label class="chk" title="${t("使用 ScooterBrothers 手机呼叫槽生成（军用/飞机必选）", "Register as ScooterBros call slot (recommended for aircraft/military)")}"><input type="checkbox" class="gar-opt-call" data-m="${x.model}" ${x.callable ? "checked" : ""} /> ${t("呼叫槽", "Call Slot")}</label>` : ""}
+            ${x.armed ? `<label class="chk"><input type="checkbox" class="gar-opt-armed" data-m="${x.model}" checked /> ${t("武装版", "Armed")}</label>` : ""}
+            <button type="button" class="mini gar-add-btn" data-m="${x.model}" ${disAdd ? "disabled" : ""}>+ ${t("放入车位", "Add")}</button>
+          </div>
+        </div>`;
+    }).join("") + (rows.length > maxRender.length ? `<div class="hint" style="padding:8px;">${t(`仅显示前 ${maxRender.length}/${rows.length} 辆，请输入关键词缩小范围。`, `Showing first ${maxRender.length}/${rows.length}. Filter or search to narrow down.`)}</div>` : "");
+
+    const catByM = Object.fromEntries((g.catalogue || []).map(x => [x.model, x]));
+    box.querySelectorAll(".gar-opt-call").forEach(chk => {
+      chk.addEventListener("change", () => {
+        const arm = chk.closest(".wpn-actions")?.querySelector(".gar-opt-armed");
+        if (arm && !chk.checked) arm.checked = false;
+      });
+    });
+    box.querySelectorAll(".gar-opt-armed").forEach(chk => {
+      chk.addEventListener("change", () => {
+        const call = chk.closest(".wpn-actions")?.querySelector(".gar-opt-call");
+        if (call && chk.checked) call.checked = true;
+      });
+    });
+    box.querySelectorAll(".gar-add-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const m = btn.dataset.m;
+        const x = catByM[m];
+        if (!x) return;
+        const rowEl = btn.closest(".wpn-row");
+        const callChk = rowEl?.querySelector(".gar-opt-call");
+        const armChk = rowEl?.querySelector(".gar-opt-armed");
+        const useCall = !!(callChk && callChk.checked) || !!(armChk && armChk.checked);
+        const slotModel = useCall ? (document.getElementById("garSlotCarSelect")?.value || g.slotDefault) : null;
+        const plate = _garSanitizePlate(document.getElementById("garPlateInp")?.value);
+        GARAGE_SEL.queue.push({
+          model: x.model,
+          label: x.label,
+          spot: GARAGE_SEL.selectedSpot || "auto",
+          plate: plate || "",
+          edition: x.tag === "edition",
+          slotModel,
+          armed: !!(useCall && armChk && armChk.checked),
+          needsExp: x.tag !== "garage_seen" || useCall || !!x.edition,
+        });
+        _garAdvanceSpot(g);
+        _garQueueBadgeUpdate();
+        setStatus(t(`已排入队列：${x.label}（点击顶部「保存到存档」写入）`, `Queued: ${x.label} (click “Save Changes” to write)`), "ok");
+      });
+    });
+    return;
+  }
+
+  if (GARAGE_SEL.subTab === "police") {
+    const q = GARAGE_SEL.policeSearch.trim().toLowerCase();
+    const rows = (g.policeLooks || []).filter(pl => {
+      if (GARAGE_SEL.policeFilter === "tested" && !pl.tested) return false;
+      if (GARAGE_SEL.policeFilter === "slicktop" && !pl.slicktop) return false;
+      if (GARAGE_SEL.policeFilter === "spec" && !pl.policeSpec) return false;
+      if (q && !`${pl.label} ${pl.modelLabel} ${pl.model} ${pl.id}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (!rows.length) {
+      box.innerHTML = `<div class="hint">${t("没有匹配的警车/特警涂装。", "No matching police/patrol entries.")}</div>`;
+      return;
+    }
+    box.innerHTML = rows.map(pl => {
+      const tags = [];
+      if (pl.tested) tags.push(`<span class="pill ok">${t("已实测", "Tested")}</span>`);
+      if (pl.policeSpec) tags.push(`<span class="pill warn">Police Spec</span>`);
+      else tags.push(`<span class="pill">${t("警车涂装", "Police Look")}</span>`);
+      if (pl.slicktop) tags.push(`<span class="pill">${t("无顶灯便衣", "Slicktop")}</span>`);
+      if (pl.experimental) tags.push(`<span class="pill warn">${t("实验", "Exp")}</span>`);
+      return `
+        <div class="wpn-row">
+          <div class="wpn-info">
+            <div class="wpn-title"><span>${escHtml(pl.label)}</span>${tags.join("")}</div>
+            <div class="wpn-sub">${t("基础车型：", "Base: ")}${escHtml(pl.modelLabel)} · <code>0x${pl.model}</code>${pl.variant ? ` · var <code>0x${pl.variant}</code>` : ""}</div>
+          </div>
+          <div class="wpn-actions">
+            <button type="button" class="mini gar-pol-add-btn" data-id="${escHtml(pl.id)}">+ ${t("放入车位", "Add")}</button>
+          </div>
+        </div>`;
+    }).join("");
+    const plById = Object.fromEntries((g.policeLooks || []).map(pl => [pl.id, pl]));
+    box.querySelectorAll(".gar-pol-add-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pl = plById[btn.dataset.id];
+        if (!pl) return;
+        const plate = _garSanitizePlate(document.getElementById("garPlateInp")?.value);
+        GARAGE_SEL.queue.push({
+          model: pl.model,
+          label: pl.label,
+          spot: GARAGE_SEL.selectedSpot || "auto",
+          plate: plate || "",
+          police: !pl.policeSpec,
+          variant: pl.variant || null,
+          policeSpec: !!pl.policeSpec,
+          needsExp: true,
+        });
+        _garAdvanceSpot(g);
+        _garQueueBadgeUpdate();
+        setStatus(t(`已排入警车：${pl.label}（点击顶部「保存到存档」写入）`, `Queued patrol car: ${pl.label} (click “Save Changes” to write)`), "ok");
+      });
+    });
+    return;
+  }
+
+  // Owned vehicles management
+  const vehs = g.vehicles || [];
+  if (!vehs.length) {
+    box.innerHTML = `<div class="hint">${t("当前存档暂无车辆。", "No owned vehicles found in this save.")}</div>`;
+    return;
+  }
+  box.innerHTML = vehs.map(v => {
+    const rmKey = v.guid ? `guid:${v.guid}` : (v.spotId || v.key);
+    const pills = [];
+    if (v.spotId) pills.push(`<span class="pill ok">${escHtml(v.spotId)}</span>`);
+    else pills.push(`<span class="pill">${escHtml(v.where || t("车库外", "Storage"))}</span>`);
+    if (v.policeSpec) pills.push(`<span class="pill warn">Police Spec</span>`);
+    else if (v.policeLook) pills.push(`<span class="pill warn">${t("警车涂装", "Police")}</span>`);
+    if (v.tracked) pills.push(`<span class="pill warn">${t("追踪器", "Tracked")}</span>`);
+    const pCur = GARAGE_SEL.plateChanges.has(v.key) ? GARAGE_SEL.plateChanges.get(v.key).to : (v.plate || "");
+    return `
+      <div class="wpn-row">
+        <div class="wpn-info">
+          <div class="wpn-title"><span>${escHtml(v.label)}</span>${pills.join("")}</div>
+          <div class="wpn-sub"><code>0x${escHtml(v.model)}</code>${v.plate ? ` · ${t("车牌", "Plate")}: <code>${escHtml(v.plate)}</code>` : ""}${v.slotModel ? ` · ${t("呼叫槽", "Slot")}: <code>${escHtml(v.slotModel)}</code>` : ""}</div>
+        </div>
+        <div class="wpn-actions" style="flex-wrap:wrap;justify-content:flex-end;">
+          ${v.plateEdit && v.key ? `<input type="text" class="gar-own-plate" data-key="${escHtml(v.key)}" data-orig="${escHtml(v.plate || "")}" maxlength="8" style="width:92px;text-transform:uppercase;font-family:var(--mono);padding:3px 6px;font-size:11.5px;" value="${escHtml(pCur)}" placeholder="${t("车牌", "Plate")}" />` : ""}
+          ${v.trackerEdit && v.key ? `<label class="chk"><input type="checkbox" class="gar-untrack-chk" data-key="${escHtml(v.key)}" ${GARAGE_SEL.untrackKeys.has(v.key) ? "checked" : ""} /> ${t("去追踪器", "Untrack")}</label>` : ""}
+          ${rmKey ? `<label class="chk"><input type="checkbox" class="gar-rm-chk" data-rm="${escHtml(rmKey)}" ${GARAGE_SEL.removeKeys.has(rmKey) ? "checked" : ""} /> ${t("移除", "Remove")}</label>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+  box.querySelectorAll(".gar-rm-chk").forEach(chk => {
+    chk.addEventListener("change", () => {
+      if (chk.checked) GARAGE_SEL.removeKeys.add(chk.dataset.rm);
+      else GARAGE_SEL.removeKeys.delete(chk.dataset.rm);
+      _garQueueBadgeUpdate();
+    });
+  });
+  box.querySelectorAll(".gar-untrack-chk").forEach(chk => {
+    chk.addEventListener("change", () => {
+      if (chk.checked) GARAGE_SEL.untrackKeys.add(chk.dataset.key);
+      else GARAGE_SEL.untrackKeys.delete(chk.dataset.key);
+      _garQueueBadgeUpdate();
+    });
+  });
+  box.querySelectorAll(".gar-own-plate").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const clean = _garSanitizePlate(inp.value);
+      const orig = inp.dataset.orig || "";
+      if (clean !== orig && clean.length > 0) GARAGE_SEL.plateChanges.set(inp.dataset.key, { from: orig, to: clean });
+      else GARAGE_SEL.plateChanges.delete(inp.dataset.key);
+      _garQueueBadgeUpdate();
+    });
+  });
+}
+
+document.getElementById("btnGarUnlockAll")?.addEventListener("click", () => {
+  const g = STATE.current?.garage;
+  if (!g) return;
+  for (const p of (g.properties || [])) {
+    if (!p.owned && !p.experimental) GARAGE_SEL.giveProps.add(p.id);
+  }
+  renderGarage(STATE.current);
+  setStatus(t(`已勾选全部标准未解锁车库（共 ${GARAGE_SEL.giveProps.size} 处，下方可直接给新车位配车）`, `Queued all ${GARAGE_SEL.giveProps.size} standard garages (assign cars below now!)`), "ok");
+});
+document.getElementById("btnGarClearProps")?.addEventListener("click", () => {
+  GARAGE_SEL.giveProps.clear();
+  if (STATE.current) renderGarage(STATE.current);
+});
+document.getElementById("chkGarShowExpProps")?.addEventListener("change", e => {
+  GARAGE_SEL.showExpProps = e.target.checked;
+  if (STATE.current) renderGarage(STATE.current);
+});
+document.getElementById("garSpotSelect")?.addEventListener("change", e => {
+  GARAGE_SEL.selectedSpot = e.target.value || "auto";
+});
+document.getElementById("btnGarClearQueue")?.addEventListener("click", () => {
+  GARAGE_SEL.queue = [];
+  if (STATE.current?.garage) {
+    _garRefreshSpotSelect(STATE.current.garage);
+    _garQueueBadgeUpdate();
+  }
+});
+document.querySelectorAll("#garSubTabs .subtab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    GARAGE_SEL.subTab = btn.dataset.gtab;
+    if (STATE.current) renderGarage(STATE.current);
+  });
+});
+document.getElementById("garSearchInp")?.addEventListener("input", e => {
+  GARAGE_SEL.search = e.target.value || "";
+  if (STATE.current?.garage) renderGarageList(STATE.current.garage);
+});
+document.getElementById("garPoliceSearchInp")?.addEventListener("input", e => {
+  GARAGE_SEL.policeSearch = e.target.value || "";
+  if (STATE.current?.garage) renderGarageList(STATE.current.garage);
+});
+document.getElementById("chkGarOnlyDonor")?.addEventListener("change", e => {
+  GARAGE_SEL.onlyDonor = e.target.checked;
+  if (STATE.current?.garage) renderGarageList(STATE.current.garage);
+});
+document.getElementById("chkGarOnlyContraband")?.addEventListener("change", e => {
+  GARAGE_SEL.onlyContraband = e.target.checked;
+  if (STATE.current?.garage) renderGarageList(STATE.current.garage);
+});
+document.getElementById("chkGarOnlyArmed")?.addEventListener("change", e => {
+  GARAGE_SEL.onlyArmed = e.target.checked;
+  if (STATE.current?.garage) renderGarageList(STATE.current.garage);
+});
 
 document.getElementById("btnGoodEndingFill")?.addEventListener("click", () => {
   const d = STATE.current;

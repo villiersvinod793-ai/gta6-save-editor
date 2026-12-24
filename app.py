@@ -33,6 +33,7 @@ import challenges  # noqa: E402
 import consumables  # noqa: E402
 import featurelib as fl  # noqa: E402
 import fog  # noqa: E402
+import garage  # noqa: E402
 import growth  # noqa: E402
 import guns  # noqa: E402
 import heistprep  # noqa: E402
@@ -747,6 +748,188 @@ CONSUMABLE_LABELS_ZH = {
     "vet_pills": "兽用药片 (Veterinary Pills)",
     "pet_snacks": "宠物零食 x10 (Pet Snacks)",
 }
+
+
+VEHICLE_CLASS_ZH = {
+    "Military": "军用载具",
+    "Emergency": "警用 / 急救",
+    "Aircraft": "飞行器",
+    "Supercars": "超级跑车",
+    "Sports": "跑车",
+    "Muscle Cars": "肌肉车",
+    "Coupes": "双门轿跑",
+    "Sedans": "轿车",
+    "SUVs": "SUV",
+    "Pickups": "皮卡",
+    "Vans": "厢式货车",
+    "Bikes": "摩托车",
+    "Off-Road Vehicles": "越野车",
+    "Watercraft": "船只 / 水上",
+    "Trucks": "重型卡车",
+    "Transport Vehicles": "运输载具",
+    "Utility": "工程 / 工具",
+    "Industrial": "工业载具",
+    "Other land vehicles": "其他陆地",
+    "Trailers": "挂车 / 拖车",
+    "Trains": "列车",
+    "Unclassified": "未分类",
+}
+VEHICLE_CLASS_ORDER = [
+    "Military", "Emergency", "Aircraft", "Supercars", "Sports", "Muscle Cars",
+    "Coupes", "Sedans", "SUVs", "Pickups", "Vans", "Off-Road Vehicles", "Bikes",
+    "Watercraft", "Trucks", "Transport Vehicles", "Utility", "Industrial",
+    "Other land vehicles", "Trailers", "Trains", "Unclassified",
+]
+
+
+def _read_garage_summary(jsav: bytes) -> dict[str, Any]:
+    """Read compact garage, property, contraband/police, military, and owned-vehicle state."""
+    g = garage.read(jsav)
+    raw_vehicles = g.get("vehicles") or []
+    occ_map: dict[tuple[str, int], str] = {}
+    for v in raw_vehicles:
+        if v.get("property") is not None and v.get("spot") is not None:
+            occ_map[(v["property"], int(v["spot"]))] = v.get("label") or v.get("model") or "?"
+
+    props_out: list[dict[str, Any]] = []
+    impound_count = 0
+    for p in g.get("properties") or []:
+        if p.get("kind") == "impound":
+            impound_count += 1
+            continue
+        pid = p["id"]
+        vspots: list[dict[str, Any]] = []
+        for gcont in p.get("garages") or []:
+            gn = gcont.get("garage") or "garage_01"
+            ambient = bool(gcont.get("ambient"))
+            try:
+                cap = int(gn.rsplit("_", 1)[-1])
+            except ValueError:
+                cap = 1
+            for idx in range(cap):
+                sid = f"{pid}:ambient:{idx}" if ambient else f"{pid}:{idx}"
+                occ = occ_map.get((pid, idx)) if not ambient else None
+                vspots.append({
+                    "id": sid,
+                    "property": pid,
+                    "index": idx,
+                    "ambient": ambient,
+                    "occupiedBy": occ,
+                })
+        props_out.append({
+            "id": pid,
+            "label": p.get("label") or pid,
+            "kind": p.get("kind") or "garage",
+            "owned": bool(p.get("owned")),
+            "experimental": bool(p.get("experimental")),
+            "sold": bool(p.get("sold")),
+            "storyGiven": bool(p.get("storyGiven")),
+            "spotCount": len(vspots),
+            "nonAmbientSpots": sum(1 for s in vspots if not s["ambient"]),
+            "virtualSpots": vspots,
+        })
+
+    cat_raw = g.get("catalogue") or []
+    class_counts: dict[str, int] = {}
+    cat_out: list[dict[str, Any]] = []
+    slot_cars: list[dict[str, str]] = []
+    for x in cat_raw:
+        cls = x.get("class") or "Unclassified"
+        class_counts[cls] = class_counts.get(cls, 0) + 1
+        if x.get("slotCar"):
+            slot_cars.append({"model": x["model"], "label": x.get("label") or x["model"]})
+        cat_out.append({
+            "model": x["model"],
+            "name": x.get("name") or "",
+            "label": x.get("label") or x["model"],
+            "class": cls,
+            "classZh": VEHICLE_CLASS_ZH.get(cls, cls),
+            "tag": x.get("tag") or "",
+            "owned": bool(x.get("owned")),
+            "hasDonor": bool(x.get("donor")),
+            "noRecord": bool(x.get("noRecord")),
+            "callable": bool(x.get("callable")),
+            "callableExp": bool(x.get("callableExp")),
+            "armed": bool(x.get("armed")),
+            "policeLook": bool(x.get("policeLook")),
+            "policeSpec": bool(x.get("policeSpec")),
+            "edition": x.get("edition") or "",
+            "editionMissing": bool(x.get("editionMissing")),
+            "crashWarn": bool(x.get("crashWarn")),
+            "crashWarnCall": bool(x.get("crashWarnCall")),
+        })
+    cat_out.sort(key=lambda x: (
+        VEHICLE_CLASS_ORDER.index(x["class"]) if x["class"] in VEHICLE_CLASS_ORDER else 999,
+        x["label"].lower(),
+    ))
+    slot_cars.sort(key=lambda x: x["label"].lower())
+
+    classes_out = [
+        {"key": k, "label": VEHICLE_CLASS_ZH.get(k, k), "enLabel": k, "count": class_counts[k]}
+        for k in sorted(
+            class_counts.keys(),
+            key=lambda c: (VEHICLE_CLASS_ORDER.index(c) if c in VEHICLE_CLASS_ORDER else 999, c),
+        )
+    ]
+
+    police_out = [
+        {
+            "id": pl["id"],
+            "model": pl["model"],
+            "variant": pl.get("variant"),
+            "label": pl.get("label") or pl["id"],
+            "modelLabel": pl.get("modelLabel") or pl["model"],
+            "group": pl.get("group") or "police",
+            "slicktop": bool(pl.get("slicktop")),
+            "policeSpec": bool(pl.get("policeSpec")),
+            "tested": bool(pl.get("tested")),
+            "experimental": bool(pl.get("experimental")),
+            "unmarked": bool(pl.get("unmarked")),
+        }
+        for pl in (g.get("policeLooks") or [])
+    ]
+
+    vehicles_out = [
+        {
+            "guid": v.get("guid"),
+            "key": v.get("key"),
+            "model": v.get("model"),
+            "label": v.get("label") or v.get("model") or "?",
+            "where": v.get("where") or "",
+            "storage": v.get("storage") or "",
+            "property": v.get("property"),
+            "spot": v.get("spot"),
+            "spotId": v.get("spotId"),
+            "plate": v.get("plate") or "",
+            "plateEdit": bool(v.get("plateEdit")),
+            "plateState": v.get("plateState") or "",
+            "tracked": bool(v.get("tracked")),
+            "trackerKind": v.get("trackerKind") or "",
+            "trackerEdit": bool(v.get("trackerEdit")),
+            "policeLook": bool(v.get("policeLook")),
+            "policeSpec": bool(v.get("policeSpec")),
+            "policeVariantLabel": v.get("policeVariantLabel") or "",
+            "slotModel": v.get("slotModel") or "",
+        }
+        for v in raw_vehicles
+    ]
+
+    return {
+        "problem": g.get("problem"),
+        "maxVehicles": int(g.get("maxVehicles") or 40),
+        "freeSpots": int(g.get("freeSpots") or 0),
+        "itemsFree": g.get("itemsFree"),
+        "propertiesOwned": sum(1 for p in props_out if p["owned"]),
+        "impoundCount": impound_count,
+        "slotDefault": g.get("slotDefault") or "",
+        "slotCars": slot_cars,
+        "properties": props_out,
+        "spots": g.get("spots") or [],
+        "classes": classes_out,
+        "catalogue": cat_out,
+        "policeLooks": police_out,
+        "vehicles": vehicles_out,
+    }
 
 
 def _read_consumables_summary(jsav: bytes) -> dict[str, Any]:
@@ -1529,6 +1712,7 @@ class EditorAPI:
         activities_info = _read_activities_summary(jsav)
         endings_info = _read_endings_summary(jsav, money_clean, player_info, temperament_info, heist_info)
         weapons_info = _read_weapons_summary(jsav)
+        garage_info = _read_garage_summary(jsav)
 
         return {
             "ok": True,
@@ -1561,6 +1745,7 @@ class EditorAPI:
             "activities": activities_info,
             "endings": endings_info,
             "weapons": weapons_info,
+            "garage": garage_info,
             "backups": _list_slot_backups(h.slot),
         }
 
@@ -1867,6 +2052,24 @@ def _run_smoke_ui(smoke_out: str) -> int:
                     document.getElementById('btnConsFillStd')?.click();
                     const consEdits = collectEdits();
 
+                    document.querySelector('[data-tab="garage"]').click();
+                    await sleep(80);
+                    const garPropChks = document.querySelectorAll('#garPropGrid .gar-prop-chk').length;
+                    document.getElementById('btnGarUnlockAll')?.click();
+                    await sleep(40);
+                    const garSpotCount = document.querySelectorAll('#garSpotSelect option').length;
+                    const milChip = document.querySelector('#garClassChips [data-cls="Military"]');
+                    if (milChip) { milChip.click(); await sleep(30); }
+                    const garMilRows = document.querySelectorAll('#garListBox .gar-add-btn').length;
+                    const firstGarAdd = document.querySelector('#garListBox .gar-add-btn:not(:disabled)');
+                    if (firstGarAdd) { firstGarAdd.click(); await sleep(30); }
+                    document.querySelector('#garSubTabs [data-gtab="police"]')?.click();
+                    await sleep(30);
+                    const garPoliceRows = document.querySelectorAll('#garListBox .gar-pol-add-btn').length;
+                    const garEdits = collectEdits();
+                    document.querySelector('#garSubTabs [data-gtab="all"]')?.click();
+                    await sleep(20);
+
                     document.querySelector('[data-tab="money"]').click();
                     await sleep(40);
 
@@ -1902,6 +2105,7 @@ def _run_smoke_ui(smoke_out: str) -> int:
                         ["tab-player", document.getElementById('tab-player')],
                         ["tab-world", document.getElementById('tab-world')],
                         ["tab-weapons", document.getElementById('tab-weapons')],
+                        ["tab-garage", document.getElementById('tab-garage')],
                         ["tab-perfect", document.getElementById('tab-perfect')],
                         ["tab-guide", document.getElementById('tab-guide')],
                       ];
@@ -1925,6 +2129,21 @@ def _run_smoke_ui(smoke_out: str) -> int:
                           enCjkLeaks.push(`wpn-${wt}: ${sample}`);
                         }
                       }
+                      for (const gt of ["police", "owned", "all"]) {
+                        document.querySelector(`#garSubTabs [data-gtab="${gt}"]`)?.click();
+                        await sleep(20);
+                        cjkRe.lastIndex = 0;
+                        const m = document.getElementById('garListBox')?.textContent.match(cjkRe);
+                        if (m && m.length) {
+                          const sample = (document.getElementById('garListBox').textContent.replace(/\s+/g, ' ').match(/.{0,12}[\u3400-\u9fff]+.{0,12}/) || [""])[0];
+                          enCjkLeaks.push(`gar-${gt}: ${sample}`);
+                        }
+                      }
+                      const garPh = document.getElementById('garSearchInp')?.placeholder || "";
+                      const garPlatePh = document.getElementById('garPlateInp')?.placeholder || "";
+                      if (cjkRe.test(garPh) || cjkRe.test(garPlatePh)) {
+                        enCjkLeaks.push("gar-placeholder");
+                      }
                       langBtn.click();
                       await sleep(60);
                       backToZhOk = langBtn.textContent.trim() === "EN";
@@ -1937,6 +2156,9 @@ def _run_smoke_ui(smoke_out: str) -> int:
                       wpnBaseRows, wpnCats,
                       consStdInputs, consAllInputs,
                       hasConsEdit: !!(consEdits && consEdits.consumables),
+                      garPropChks, garSpotCount, garMilRows, garPoliceRows,
+                      hasGarGive: !!(garEdits && garEdits.garage && garEdits.garage.properties && garEdits.garage.properties.give && garEdits.garage.properties.give.length),
+                      hasGarAdd: !!(garEdits && garEdits.garage && garEdits.garage.add && garEdits.garage.add.length),
                       hasWpnEdit: !!(wpnEdits && wpnEdits.weaponsEdit),
                       hasEndingMoney: !!(endingEdits && endingEdits.money && endingEdits.money.length),
                       hasRelOverride: !!relEdits.relationshipOverride,
@@ -1976,6 +2198,11 @@ def _run_smoke_ui(smoke_out: str) -> int:
         and ui_res.get("backToZhOk")
         and ui_res.get("consStdInputs", 0) >= 18
         and ui_res.get("consAllInputs", 0) >= 28
+        and ui_res.get("garPropChks", 0) >= 15
+        and ui_res.get("garMilRows", 0) >= 6
+        and ui_res.get("garPoliceRows", 0) >= 20
+        and ui_res.get("hasGarGive")
+        and ui_res.get("hasGarAdd")
         and not ui_res.get("enCjkLeaks")
     )
     return 0 if ok else 3

@@ -71,7 +71,14 @@
   4. **金色镀层 & 仅商店旗标**：支持一键解锁 **靶场 42 金牌 + 12 项奖励**（含 `Gold Plating` 金色镀层、`Stainless Steel`、`Bronze Plating`、`Pocketblast DSG`、`Nightmare KZ-59` 等），并列出无独立配方但仅需抬高商店旗标的武器。
 - 支持顺便补齐缺失弹药（含重武器/特殊弹药），所有写入经过防丢校验。
 
-#### 8. 结局前置体检、劫案修复与活动金牌
+#### 8. 车库解锁、违禁载具与分车库自定义配车（实验性）
+- **一键解锁全部车库 / 房产**：支持一键勾选全部未拥有的 **19 处标准车库**（含房地产车库、剧情车库、限定版车库），可选展开 **6 处实验性安全屋 / 未开放车库**。勾选后其即将开放的空闲车位会立即出现在「目标车位」下拉框中，一次保存即可同时**解锁车库 + 配好每个车位的车辆**。
+- **全分类自选列表（333 辆 · 22 个大类）**：涵盖 `军用载具`、`警用/急救`、`飞行器`、`超级跑车`、`跑车`、`肌肉车`、`双门轿跑`、`轿车`、`SUV`、`皮卡`、`厢式货车`、`越野车`、`摩托车`、`船只`、`重型卡车`、`运输/工具/工业/挂车/列车` 等；支持关键词/模型 ID 搜索、「仅看有可用配置」「仅看军警/飞行/违禁」「仅看可武装」筛选及自定义车牌（最多 8 位）。
+- **军用 / 飞行器 / 违禁重车呼叫槽（ScooterBros）**：对于 `P-996 LAZER` 战斗机、`Rhino Tank` 坦克、`APC`、`Buzzard`、`Valkyrie`、`Police Riot` 等载具，支持伪装成普通公路车登记进手机呼叫槽（切回游戏空旷处呼叫，**切勿打开车库门**），并为 `APC` / `Buzzard` / `Valkyrie` / `Sea Sparrow` / `'92 Patriot` 提供**武装版（含炮塔/火箭弹）**选项。
+- **警车 / 特警涂装专页（67 项）**：包含 `Police Tempesta`、`Police '19 Buffalo`、`Police Lowline`、`Alpha Bison`、`Enforcer Coquette`、`Valiant Tempesta`、便衣无顶灯（`Slicktop`）以及 `Police Spec` 警用规格变体。
+- **已拥有车辆管理**：支持查看当前全部登记车辆、修改支持编辑的车牌、移除追踪器（`untrack`）与安全移除车辆（`remove`）。
+
+#### 9. 结局前置体检、劫案修复与活动金牌
 - **终章最佳结局（`Two Years Later`）三大硬门槛体检**：检查家庭储蓄 `≥ $2,000,000`、关系 `Lv.3~4`、双主角 `Professional +4.0` 且负面积怨为 `0`，提供「一键补齐终章数值门槛」。
 - **第 1～5 章好结局核查清单**：
   - 第 1～2 章：关系与底线提醒（可存档直接修改）。
@@ -80,7 +87,7 @@
   - 第 5 章终局分支：清晰标明必须手动操作的剧情节点（击毙 Méndez + 桥上选 `Swim For It`）。
 - **活动 / 靶场 / 竞速全金牌（`activities2`）**：显示每项验证等级（已验证 / 已实测 / 推断 / 仅计数），支持「全选已验证项」。
 
-#### 9. 隐藏数值图鉴与实时透视
+#### 10. 隐藏数值图鉴与实时透视
 - 内置 6 张核心机制说明卡片，并在底部表格实时透视当前存档的镜像索引、`overall_pct`、`story_pct`、`overpowers`、`buffs`、`workouts`、`times_wanted`、`deaths`、`busted`、`stolen`、`earned_buckme` 等隐藏统计项。
 
 ---
@@ -173,7 +180,14 @@ A clean, dark-themed desktop GUI save editor for **GTA VI (PC launchers / Xbox A
   4. **Gold Plating & Shop-Only Flags**: One-click unlock for **42 Shooting Range Golds + 12 Rewards** (incl. `Gold Plating`, `Stainless Steel`, `Bronze Plating`, `Pocketblast DSG`, `Nightmare KZ-59`), plus shop-flag-only locked entries.
 - Includes optional missing-ammo fill (heavy/special included) and anti-loss verification.
 
-#### 8. All-Chapter Good-Ending Checklist, Heist Prep Fix & Activity Golds
+#### 8. Unlock Garages, Contraband / Police / Military Vehicles & Per-Garage Picker (Experimental)
+- **Unlock All Garages & Properties**: One-click selection for all **19 standard unowned garages** (Real Estate, Story, Edition), with an optional toggle for **6 experimental safehouses / unavailable garages**. Checked garages immediately expose their upcoming free spots in the **Target Spot** selector so one save unlocks garages AND fills every spot together.
+- **Full Categorized Vehicle Picker (333 vehicles · 22 classes)**: Filter across `Military`, `Emergency`, `Aircraft`, `Supercars`, `Sports`, `Muscle Cars`, `Coupes`, `Sedans`, `SUVs`, `Pickups`, `Vans`, `Off-Road Vehicles`, `Bikes`, `Watercraft`, `Trucks`, `Utility`, `Industrial`, `Trailers`, `Trains`, etc., with search, **Has build record**, **Military / Emergency / Air**, **Armed only**, auto-advance spot, and optional custom plate (max 8 chars).
+- **ScooterBros Call Slot & Armed Builds**: Military, aircraft, and heavy emergency vehicles (e.g. `P-996 LAZER`, `Rhino Tank`, `APC`, `Buzzard`, `Valkyrie`, `Police Riot`) can be registered under a road-car call slot so you can summon them outdoors via the phone app (**do NOT open the garage door**). Optional **Armed** builds add turrets/rocket pods on `APC`, `Buzzard`, `Valkyrie`, `Sea Sparrow`, and `'92 Patriot`.
+- **Police & Patrol Tab (67 entries)**: Dedicated picker for `Police Tempesta`, `Police '19 Buffalo`, `Police Lowline`, `Alpha Bison`, `Enforcer Coquette`, `Valiant Tempesta`, slicktops, and `Police Spec` patrol variants.
+- **Owned Vehicles Manager**: Inspect every registered vehicle, edit editable plates, remove trackers (`untrack`), and cleanly remove cars (`remove`).
+
+#### 9. All-Chapter Good-Ending Checklist, Heist Prep Fix & Activity Golds
 - **Finale Best-Ending Hard Checks (`Two Years Later`)**: Verifies Family Savings `≥ $2,000,000`, Relationship `Lv.3–4`, and both Criminal Profiles at `Professional +4.0` with zero negative temperament events. One-click **Auto-Fill Finale Requirements** button included.
 - **Chapters 1–5 Checklist**:
   - **Ch. 1–2**: Bond & honor tips (editable directly).
@@ -182,7 +196,7 @@ A clean, dark-themed desktop GUI save editor for **GTA VI (PC launchers / Xbox A
   - **Ch. 5 Manual Choices**: Clear reminders for mandatory in-game decisions (**Shoot Méndez** and choose **`Swim For It`**).
 - **Activities / Range / Races Gold Medals (`activities2`)**: Displays verification tags (`Verified`, `Tested`, `Inferred`, `Counter only`) with a **Select Verified** helper.
 
-#### 9. Hidden Values Guide & Live Telemetry
+#### 10. Hidden Values Guide & Live Telemetry
 - 6 structured guide cards explaining save internals plus a live stats table showing mirror indices, completion %, overpowers, buffs, workouts, wanted stats, deaths, busted count, vehicles stolen, and BuckMe earnings.
 
 ---
