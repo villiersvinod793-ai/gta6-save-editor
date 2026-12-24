@@ -30,6 +30,7 @@ if str(ENGINE_DIR) not in sys.path:
 import activities2  # noqa: E402
 import ammo  # noqa: E402
 import challenges  # noqa: E402
+import consumables  # noqa: E402
 import featurelib as fl  # noqa: E402
 import fog  # noqa: E402
 import growth  # noqa: E402
@@ -728,6 +729,35 @@ ACTIVITY_LABELS_EN = {
     "minigolf": "Mini-Golf Courses (2 · Inferred)",
     "bret": "Bret Target Deck (15 · Counter Only)",
 }
+
+
+CONSUMABLE_LABELS_ZH = {
+    "adrenaline": "肾上腺素 (Adrenaline)",
+    "zombix": "Zombix 止痛片",
+    "cigarettes": "香烟 (Cigarettes)",
+    "cigar": "Macizo 雪茄",
+    "vape": "Driip 电子烟",
+    "joint": "大麻卷烟 (Joint)",
+    "manifestick": "活力能量棒 (Vitality Manifestick)",
+    "manifestick_pure": "纯能量棒 (Pure Manifestick)",
+    "coke": "可卡因小袋 (Coke Baggie)",
+    "trauma_kit": "创伤急救包 (Trauma Kit)",
+    "first_aid_kit": "急救包 (First Aid Kit)",
+    "energy_bar": "能量棒 (Energy Bar)",
+    "vet_pills": "兽用药片 (Veterinary Pills)",
+    "pet_snacks": "宠物零食 x10 (Pet Snacks)",
+}
+
+
+def _read_consumables_summary(jsav: bytes) -> dict[str, Any]:
+    """Read Lucia & Jason pocket consumables with bilingual labels and safe vanilla/DB caps."""
+    raw = consumables.read(jsav)
+    for ch in raw.get("characters", []):
+        for it in ch.get("consumables", []):
+            en_lbl = it.get("label") or it.get("key") or it.get("id")
+            it["enLabel"] = en_lbl
+            it["zhLabel"] = CONSUMABLE_LABELS_ZH.get(it.get("key") or "", en_lbl)
+    return raw
 
 
 def _read_activities_summary(jsav: bytes) -> list[dict[str, Any]]:
@@ -1490,6 +1520,7 @@ class EditorAPI:
         levels_info = levels.read(jsav)
         growth_info = growth.read(jsav)
         ammo_info = ammo.read(jsav)
+        consumables_info = _read_consumables_summary(jsav)
         fog_info = fog.read(jsav)
         fog_summary = {k: v for k, v in fog_info.items() if k != "namedRegions"}
         hidden_info = _extract_hidden_insights(jsav, money_info)
@@ -1522,6 +1553,7 @@ class EditorAPI:
             "levels": levels_info,
             "growth": growth_info,
             "ammo": ammo_info,
+            "consumables": consumables_info,
             "fog": fog_summary,
             "hidden": hidden_info,
             "temperament": temperament_info,
@@ -1826,6 +1858,15 @@ def _run_smoke_ui(smoke_out: str) -> int:
                     if (firstShopChk) { firstShopChk.checked = true; firstShopChk.dispatchEvent(new Event('change')); }
                     const wpnEdits = collectEdits();
 
+                    document.querySelector('[data-tab="world"]').click();
+                    await sleep(60);
+                    const consStdInputs = document.querySelectorAll('#consumablesSection .cons-inp:not([data-exp="1"])').length;
+                    document.getElementById('chkConsShowExp')?.click();
+                    await sleep(30);
+                    const consAllInputs = document.querySelectorAll('#consumablesSection .cons-inp').length;
+                    document.getElementById('btnConsFillStd')?.click();
+                    const consEdits = collectEdits();
+
                     document.querySelector('[data-tab="money"]').click();
                     await sleep(40);
 
@@ -1894,6 +1935,8 @@ def _run_smoke_ui(smoke_out: str) -> int:
                       hotSaveChk, hasGameStatus: !!(gameSt && gameSt.ok),
                       heistPill, endingPill, actRows,
                       wpnBaseRows, wpnCats,
+                      consStdInputs, consAllInputs,
+                      hasConsEdit: !!(consEdits && consEdits.consumables),
                       hasWpnEdit: !!(wpnEdits && wpnEdits.weaponsEdit),
                       hasEndingMoney: !!(endingEdits && endingEdits.money && endingEdits.money.length),
                       hasRelOverride: !!relEdits.relationshipOverride,
@@ -1931,6 +1974,8 @@ def _run_smoke_ui(smoke_out: str) -> int:
         and ui_res.get("noticeEnOk")
         and ui_res.get("enPlaceholderOk")
         and ui_res.get("backToZhOk")
+        and ui_res.get("consStdInputs", 0) >= 18
+        and ui_res.get("consAllInputs", 0) >= 28
         and not ui_res.get("enCjkLeaks")
     )
     return 0 if ok else 3

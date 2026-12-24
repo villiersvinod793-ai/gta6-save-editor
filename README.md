@@ -53,8 +53,13 @@
 - **双主角好感度 / 关系值**：支持正常范围调整、「破锁到当前上限」及实验性「强破剧情上限（`0~100 / Lv.4`）」。
 - **防弹衣、生命值与时间**：支持防弹衣补满并穿戴（`150` 护甲）、`PlayerPed fHealth`（`1~250`）以及只改时/分不动日期的时钟同步（防止破坏任务与商店冷却）。
 
-#### 6. 弹药补充与地图战争迷雾
+#### 6. 弹药补充、随身消耗品与地图战争迷雾
 - **Missing Ammo 弹药补充**：仅补齐缺失弹药行并正确注册物品槽指针 `(row << 4)|1`；可选包含 RPG、榴弹、鱼叉、信号枪、电击枪等特殊重武器弹药（实验性）。
+- **随身消耗品补充（Pocket Consumables）**：
+  - 独立双人对照表支持 **Lucia / Jason** 分别设置数量（`0 ~ 游戏上限`）或一键补满。
+  - **9 项原版实存档验证消耗品**（支持「一键补满双人常规 (9项)」）：肾上腺素（`3`）、Zombix 止痛片（`5`）、香烟（`40`）、Macizo 雪茄（`3`）、Driip 电子烟（`2`）、大麻卷烟（`1`）、Vitality Manifestick（`5`）、Pure Manifestick（`5`）、可卡因小袋（`1`）。上限严格对齐原版实存档最高值，绝不超自然上限。
+  - **5 项实验性消耗品**（默认折叠，勾选「显示实验性消耗品」后可选）：创伤急救包（`10`）、急救包（`10`）、能量棒（`10`）、兽用药片（`2`）、宠物零食 x10（`10`）。
+  - 填入 **`0`** 可按游戏规则安全移除该随身物品行（不留 0 数量废行，仅改 `slotid_pocket` 不碰安全屋储物与统计）。
 - **FogOfWar 地图迷雾**：支持清理全图 889 个区块迷雾并同步 52 个 `Region visited` 奖杯条件；默认推荐勾选「保留 1 个区域」，进游戏踏入即可正常触发全图探索成就。
 
 #### 7. 枪械解锁、金色武器与商店同步解锁（实验性）
@@ -150,8 +155,13 @@ A clean, dark-themed desktop GUI save editor for **GTA VI (PC launchers / Xbox A
 - **Relationship Bond**: Edit normally, unlock to current story cap, or use experimental **Override Cap (`0–100 / Lv.4`)**.
 - **Body Armor, Health & Clock**: Fill & equip vest (`150`), edit `PlayerPed fHealth` (`1–250`), and edit HH:MM only without altering the calendar date.
 
-#### 6. Ammo Fill & Fog of War
+#### 6. Ammo Fill, Pocket Consumables & Fog of War
 - **Missing Ammo**: Inserts only missing ammo rows with item-slot links `(row << 4)|1`; optional experimental toggle for heavy/special ammo (RPG, GL, Harpoon, Flare, Taser).
+- **Pocket Consumables**:
+  - Compact side-by-side table lets you edit **Lucia** and **Jason** independently (exact count `0..max` or one-click `Max`).
+  - **9 vanilla-seen consumables** (supported by **Fill Standard (Both, 9)**): Adrenaline (`3`), Zombix (`5`), Cigarettes (`40`), Macizo Cigar (`3`), Driip Vape (`2`), Joint (`1`), Vitality Manifestick (`5`), Pure Manifestick (`5`), and Coke Baggie (`1`). Caps match the highest values observed in real vanilla saves.
+  - **5 experimental DB consumables** (hidden behind the Experimental toggle): Trauma Kit (`10`), First Aid Kit (`10`), Energy Bar (`10`), Veterinary Pills (`2`), and Pet Snacks x10 (`10`).
+  - Setting **`0`** cleanly removes the pocket item row (matching game behavior; touches `slotid_pocket` only, never safehouse storage or stats).
 - **Fog of War**: Clears all 889 map cells and 52 `Region visited` flags; **Leave 1 region** is enabled by default so stepping into it pops the exploration trophy.
 
 #### 7. Categorized Weapon Picker, Gold Rewards & Shop Unlock (Experimental)

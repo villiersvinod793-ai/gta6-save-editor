@@ -373,11 +373,21 @@
         </div>
       </section>
 
-      <!-- TAB 3: AMMO & FOG -->
+      <!-- TAB 3: AMMO, CONSUMABLES & FOG -->
       <section id="tab-world" class="tab">
         <div class="card">
           <div class="card-title"><span id="ammoCardTitle">弹药补充（Missing Ammo）</span></div>
           <div id="ammoSection"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span id="consCardTitle">随身消耗品补充（Pocket Consumables）</span>
+            <div class="controls">
+              <button type="button" class="mini" id="btnConsFillStd">一键补满双人常规 (9项)</button>
+              <button type="button" class="mini" id="btnConsReset">重置改动</button>
+            </div>
+          </div>
+          <div id="consumablesSection"></div>
         </div>
         <div class="card">
           <div class="card-title"><span id="fogCardTitle">地图战争迷雾（FogOfWar）</span></div>
@@ -530,6 +540,7 @@ const STATE = {
   current: null,
   savesDir: "",
   ammoSelected: { lucia: false, jason: false, includeSpecial: false },
+  consShowExp: false,
   fogReveal: false,
   fogLeaveOne: true,
 };
@@ -630,7 +641,7 @@ function applyStaticI18n() {
   const navMap = {
     money: ["💰 资金与账户", "💰 Money & Accounts"],
     player: ["🧬 角色、侧写与好感", "🧬 Stats, Profile & Bond"],
-    world: ["🎒 弹药与迷雾", "🎒 Ammo & Fog of War"],
+    world: ["🎒 弹药、消耗品与迷雾", "🎒 Ammo, Consumables & Fog"],
     weapons: ["🔫 枪械与商店解锁", "🔫 Weapons & Shop Unlock"],
     perfect: ["🏆 结局前置 / 筹备", "🏆 Endings & Heist Prep"],
     guide: ["📖 隐藏数值图鉴", "📖 Hidden Values Guide"],
@@ -690,6 +701,9 @@ function applyStaticI18n() {
 
   // Tab World
   setText("ammoCardTitle", "弹药补充（Missing Ammo）", "Ammo Fill (Missing Ammo)");
+  setText("consCardTitle", "随身消耗品补充（Pocket Consumables）", "Pocket Consumables");
+  setText("btnConsFillStd", "一键补满双人常规 (9项)", "Fill Standard (Both, 9)");
+  setText("btnConsReset", "重置改动", "Reset");
   setText("fogCardTitle", "地图战争迷雾（FogOfWar）", "Map Fog of War (FogOfWar)");
 
   // Tab Weapons
@@ -1234,6 +1248,105 @@ function renderAmmoAndFog(d) {
       </div>
     </div>`;
   ammoBox.innerHTML = html;
+
+  // Consumables section
+  const consBox = document.getElementById("consumablesSection");
+  if (consBox) {
+    const cons = d.consumables || {};
+    const cChars = cons.characters || [];
+    const luciaC = cChars.find(x => x.key === "lucia");
+    const jasonC = cChars.find(x => x.key === "jason");
+    const byKey = c => Object.fromEntries(((c && c.consumables) || []).map(it => [it.key, it]));
+    const lMap = byKey(luciaC);
+    const jMap = byKey(jasonC);
+    const refItems = (luciaC && luciaC.consumables && luciaC.consumables.length)
+      ? luciaC.consumables
+      : ((jasonC && jasonC.consumables) || []);
+
+    if (!refItems.length) {
+      const probs = cChars.filter(x => x.problem).map(x => `${x.name}: ${x.problem}`).join(" · ");
+      consBox.innerHTML = `<div class="hint">${escHtml(probs || t("当前存档未读取到随身消耗品数据。", "No pocket consumables data read from this save."))}</div>`;
+    } else {
+      const freeInfo = t(
+        `可用物品栏空位：露西娅 <code>${luciaC?.itemsFree ?? "-"}</code> · 杰森 <code>${jasonC?.itemsFree ?? "-"}</code>`,
+        `Free item slots: Lucia <code>${luciaC?.itemsFree ?? "-"}</code> · Jason <code>${jasonC?.itemsFree ?? "-"}</code>`
+      );
+      const probWarn = cChars.filter(x => x.problem).length
+        ? `<div class="alert warn" style="margin:6px 0;">${escHtml(cChars.filter(x => x.problem).map(x => `${x.name}: ${x.problem}`).join(" | "))}</div>`
+        : "";
+      const visibleItems = refItems.filter(it => STATE.consShowExp || !it.experimental);
+      const cellHtml = (who, it, disabledAll) => {
+        if (!it) return `<span class="hint">-</span>`;
+        const pCls = it.state === "over" ? "warn" : (it.state === "full" ? "ok" : "");
+        const dis = disabledAll ? "disabled" : "";
+        const maxVal = it.max;
+        const inputMax = Math.max(maxVal, it.value);
+        return `
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;">
+            <span class="pill ${pCls}" title="${t("当前/游戏上限", "Current/Cap")}">${it.value}/${maxVal}</span>
+            <input type="number" class="small-input cons-inp" style="width:60px;" min="0" max="${inputMax}" step="1"
+              data-who="${who}" data-id="${it.id}" data-orig="${it.value}" data-max="${maxVal}"
+              data-exp="${it.experimental ? "1" : "0"}" value="${it.value}" ${dis} />
+            <button type="button" class="mini cons-max-btn" data-who="${who}" data-id="${it.id}"
+              ${(disabledAll || it.value >= maxVal) ? "disabled" : ""}>${t("满", "Max")}</button>
+          </div>`;
+      };
+      const rowsHtml = visibleItems.map(ref => {
+        const name = LANG === "en" ? (ref.enLabel || ref.label) : (ref.zhLabel || ref.label);
+        const tag = ref.experimental
+          ? `<span class="pill warn">${t("实验", "Exp")}</span>`
+          : `<span class="pill ok">${t("常规", "Std")}</span>`;
+        return `
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${escHtml(name)}</strong>${tag}
+              </div>
+              <div class="hint mono" style="font-size:10.5px;">0x${escHtml(ref.id)} · ${t("上限", "Max")} ${ref.max}</div>
+            </td>
+            <td>${cellHtml("lucia", lMap[ref.key], !!(luciaC && luciaC.problem))}</td>
+            <td>${cellHtml("jason", jMap[ref.key], !!(jasonC && jasonC.problem))}</td>
+          </tr>`;
+      }).join("");
+      consBox.innerHTML = `
+        <div class="hint" style="margin-bottom:6px;">
+          ${t(
+            "仅修改随身口袋槽位（<code>slotid_pocket</code>）；填入 <code>0</code> 会按游戏规则安全移除该物品行，未改动的项目保持原样。常规上限取自原版实存档最高值，实验性项目未在原版存档中出现过。",
+            "Edits only pocket slots (<code>slotid_pocket</code>); setting <code>0</code> removes the row cleanly as the game does. Standard caps match the highest values seen in vanilla saves; experimental items were never seen in vanilla saves."
+          )} · ${freeInfo}
+        </div>
+        ${probWarn}
+        <div style="margin-bottom:8px;">
+          <label class="chk">
+            <input type="checkbox" id="chkConsShowExp" ${STATE.consShowExp ? "checked" : ""} />
+            ${t("显示实验性消耗品（创伤包 / 急救包 / 能量棒 / 兽用药 / 宠物零食，5项）", "Show experimental items (Trauma Kit, First Aid Kit, Energy Bar, Vet Pills, Pet Snacks)")}
+          </label>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>${t("随身消耗品", "Consumable")}</th>
+              <th>${t("露西娅 (Lucia)", "Lucia")}</th>
+              <th>${t("杰森 (Jason)", "Jason")}</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>`;
+      document.getElementById("chkConsShowExp")?.addEventListener("change", e => {
+        STATE.consShowExp = e.target.checked;
+        renderAmmoAndFog(STATE.current);
+      });
+      consBox.querySelectorAll(".cons-max-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const inp = consBox.querySelector(`.cons-inp[data-who="${btn.dataset.who}"][data-id="${btn.dataset.id}"]`);
+          if (!inp) return;
+          const orig = Number(inp.dataset.orig);
+          const mx = Number(inp.dataset.max);
+          if (orig < mx) inp.value = String(mx);
+        });
+      });
+    }
+  }
 
   const fog = d.fog || {};
   const fogBox = document.getElementById("fogSection");
@@ -1930,6 +2043,22 @@ function collectEdits() {
   });
   if (Object.keys(missingAmmo).length) edits.missingAmmo = missingAmmo;
 
+  // 3B. Pocket Consumables (exact count 0..max per character)
+  const consEdit = {};
+  document.querySelectorAll("#consumablesSection .cons-inp").forEach(inp => {
+    if (inp.disabled) return;
+    const orig = Number(inp.dataset.orig);
+    const maxCap = Number(inp.dataset.max);
+    const raw = Math.round(Number(inp.value));
+    if (Number.isNaN(raw) || raw === orig) return;
+    const clamped = Math.max(0, orig > maxCap ? raw : Math.min(maxCap, raw));
+    if (clamped === orig) return;
+    const who = inp.dataset.who;
+    if (!consEdit[who]) consEdit[who] = {};
+    consEdit[who][inp.dataset.id] = clamped;
+  });
+  if (Object.keys(consEdit).length) edits.consumables = consEdit;
+
   // 4. Heist Prep Fix (Chapter 3 bank heist) & Story Fixes (Chapter 4 Raul call)
   const heistFix = {};
   if (document.getElementById("chkHeistMonty")?.checked) heistFix.montyFull = true;
@@ -2072,6 +2201,31 @@ document.getElementById("btnActSelectVerified")?.addEventListener("click", () =>
 });
 document.getElementById("btnActClear")?.addEventListener("click", () => {
   document.querySelectorAll(".act-gold-chk").forEach(chk => { chk.checked = false; });
+});
+
+document.getElementById("btnConsFillStd")?.addEventListener("click", () => {
+  let changed = 0;
+  document.querySelectorAll('#consumablesSection .cons-inp:not([data-exp="1"])').forEach(inp => {
+    if (inp.disabled) return;
+    const cur = Number(inp.dataset.orig);
+    const mx = Number(inp.dataset.max);
+    if (cur < mx && Number(inp.value) !== mx) {
+      inp.value = String(mx);
+      changed++;
+    }
+  });
+  setStatus(
+    changed
+      ? t(`已预设补满 ${changed} 项双人常规消耗品（点击顶部「保存到存档」生效）`, `Queued ${changed} standard consumable refills (click “Save Changes” to apply)`)
+      : t("双人常规消耗品均已达到或高于上限", "All standard consumables are already at or above max"),
+    "ok"
+  );
+});
+document.getElementById("btnConsReset")?.addEventListener("click", () => {
+  document.querySelectorAll("#consumablesSection .cons-inp").forEach(inp => {
+    inp.value = inp.dataset.orig;
+  });
+  setStatus(t("已重置消耗品输入", "Reset consumable inputs"), "");
 });
 
 document.getElementById("btnMaxAllMoney").addEventListener("click", () => {
