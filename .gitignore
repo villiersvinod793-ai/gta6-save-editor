@@ -1,0 +1,23 @@
+# Secrets / user-supplied game keys (NEVER commit real keys!)
+keys/*
+!keys/gta6_keys.example.json
+
+# Personal runtime data & backups
+backups/
+presets/
+editor_config.json
+*.log
+
+# Packaged binaries & build outputs
+dist/
+build/
+*.exe
+*.spec
+.tmp_*
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/

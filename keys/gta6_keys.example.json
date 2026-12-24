@@ -1,0 +1,7 @@
+{
+  "counter": "<YOUR_COUNTER_VALUE>",
+  "fingerprint": "<YOUR_FINGERPRINT_VALUE>",
+  "inner": "<YOUR_INNER_KEY>",
+  "key": "<YOUR_MAIN_KEY>",
+  "outer": "<YOUR_OUTER_KEY>"
+}

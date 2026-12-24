@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GTA VI 修改器 · VODKA 一体版（存档 + 热修改）</title>
+<style>
+  :root {
+    --bg: #0e0f12;
+    --panel: #16181e;
+    --panel-2: #1c1f27;
+    --border: #272b36;
+    --text: #eef1f6;
+    --muted: #939aa8;
+    --accent: #ff7b29;
+    --accent-hover: #ff8f48;
+    --live: #2dd4bf;
+    --live-bg: rgba(45, 212, 191, .12);
+    --live-border: rgba(45, 212, 191, .35);
+    --ok: #2ecc71;
+    --warn: #f5b041;
+    --err: #e74c3c;
+    --mono: "Cascadia Mono", "Consolas", monospace;
+    --sans: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 13px; line-height: 1.45;
+    user-select: none;
+  }
+  .shell {
+    display: grid;
+    grid-template-rows: 56px 1fr auto;
+    height: 100vh;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 16px; background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-left, .topbar-right {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  .topbar-right { flex: 1; justify-content: flex-end; }
+  .brand {
+    font-weight: 700; font-size: 14px; letter-spacing: .3px;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .badge {
+    background: rgba(255, 123, 41, .16); color: var(--accent);
+    border: 1px solid rgba(255, 123, 41, .35);
+    padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  }
+  select, input[type="number"], input[type="text"] {
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 8px; font-family: inherit; font-size: 12.5px;
+    outline: none;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  .slot-select { flex: 1; min-width: 220px; max-width: 460px; }
+  button {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; transition: .15s ease; white-space: nowrap;
+  }
+  button:hover:not(:disabled) { border-color: #414858; background: #232732; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary {
+    background: var(--accent); color: #111; border-color: var(--accent);
+    font-weight: 700;
+  }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button.mini { padding: 3px 8px; font-size: 11.5px; }
+  button.danger { border-color: rgba(231, 76, 60, .45); color: #ff8e82; }
+
+  .main {
+    display: grid; grid-template-columns: 204px 1fr; min-height: 0;
+  }
+  .nav {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 12px 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .nav-group {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 8px; border-radius: 9px;
+    background: rgba(255,255,255,.018); border: 1px solid rgba(255,255,255,.04);
+  }
+  .nav-zone-title {
+    font-size: 11px; font-weight: 700; letter-spacing: .4px;
+    color: var(--accent); padding: 0 4px 4px;
+    border-bottom: 1px solid rgba(255,255,255,.05); margin-bottom: 2px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 9px; border-radius: 7px; cursor: pointer;
+    color: var(--muted); font-weight: 500; transition: .12s; border: 1px solid transparent;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,.04); }
+  .nav-item.active {
+    color: var(--text); background: rgba(255, 123, 41, .14);
+    border-color: rgba(255, 123, 41, .35);
+  }
+  .help-dot {
+    width: 19px; height: 19px; padding: 0; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; line-height: 1;
+    background: rgba(255,255,255,.07); color: var(--muted); border: 1px solid var(--border);
+  }
+  .help-dot:hover { color: var(--live); border-color: var(--live-border); background: var(--live-bg); }
+  .help-pop {
+    margin-top: 8px; padding: 8px 11px; border-radius: 7px;
+    background: rgba(45, 212, 191, .07); border: 1px solid var(--live-border);
+    color: #d6faf4; font-size: 12px; line-height: 1.5; user-select: text;
+  }
+  .meta-box {
+    margin-top: auto; padding: 10px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border);
+    font-size: 11.5px; color: var(--muted);
+  }
+  .meta-box strong { color: var(--text); display: block; margin-bottom: 4px; }
+
+  .content {
+    overflow-y: auto; padding: 16px 20px 24px; min-height: 0;
+  }
+  .tab { display: none; }
+  .tab.active { display: block; }
+
+  .alert {
+    padding: 9px 12px; border-radius: 8px; margin-bottom: 12px;
+    font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .alert.warn { background: rgba(245, 176, 65, .12); border: 1px solid rgba(245, 176, 65, .35); color: #ffd085; }
+  .alert.err { background: rgba(231, 76, 60, .14); border: 1px solid rgba(231, 76, 60, .4); color: #ff9c92; }
+  .alert.info { background: rgba(255, 123, 41, .1); border: 1px solid rgba(255, 123, 41, .28); color: #ffc39b; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13.5px; font-weight: 700; margin: 0 0 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.04);
+  }
+  .row:last-child { border-bottom: none; padding-bottom: 0; }
+  .row-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .row-label strong { font-size: 12.5px; font-weight: 600; }
+  .hint {
+    font-size: 11.5px; color: var(--muted); line-height: 1.4;
+    user-select: text;
+  }
+  .hint code {
+    font-family: var(--mono); font-size: 11px; color: #ffbe8f;
+    background: rgba(255,255,255,.05); padding: 1px 4px; border-radius: 4px;
+  }
+  .controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .num-input { width: 130px; text-align: right; font-family: var(--mono); }
+  .small-input { width: 72px; text-align: center; font-family: var(--mono); }
+  .pill {
+    font-size: 11px; padding: 2px 7px; border-radius: 999px;
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    font-family: var(--mono);
+  }
+  .pill.ok { color: var(--ok); border-color: rgba(46,204,113,.35); background: rgba(46,204,113,.1); }
+  .pill.warn { color: var(--warn); border-color: rgba(245,176,65,.35); background: rgba(245,176,65,.1); }
+
+  .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; color: var(--muted); }
+  .chk input { accent-color: var(--accent); cursor: pointer; }
+
+  .table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .table th, .table td {
+    text-align: left; padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table th { color: var(--muted); font-weight: 600; }
+  .mono { font-family: var(--mono); }
+
+  .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .guide-item {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; user-select: text;
+  }
+  .guide-item h4 { margin: 0 0 4px; font-size: 12.5px; color: var(--accent); }
+  .guide-item p { margin: 0; font-size: 11.8px; color: var(--muted); }
+
+  .footer {
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 7px 16px 6px; background: var(--panel); border-top: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .footer-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  }
+  .footer-notice {
+    font-size: 11px; color: var(--muted); line-height: 1.3;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    border-top: 1px solid rgba(255,255,255,.04); padding-top: 4px; user-select: text;
+  }
+  .footer-notice a { color: #ffbe8f; text-decoration: none; }
+  .footer-notice a:hover { text-decoration: underline; }
+  .lang-btn { font-weight: 700; min-width: 48px; border-color: rgba(255,123,41,.4); color: #ffd3b3; }
+  .status-msg { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status-msg.ok { color: var(--ok); }
+  .status-msg.err { color: #ff8e82; }
+  .hidden { display: none !important; }
+
+  .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .subtab-btn {
+    padding: 6px 11px; border-radius: 7px; font-size: 12px; cursor: pointer;
+    background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+  }
+  .subtab-btn.active {
+    background: rgba(255,123,41,.16); color: #ffd9c0; border-color: rgba(255,123,41,.55); font-weight: 600;
+  }
+  .chip-bar { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+  .chip-btn {
+    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; cursor: pointer;
+    background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+  }
+  .chip-btn.active {
+    background: rgba(45,212,191,.16); color: #b9f6ec; border-color: rgba(45,212,191,.55); font-weight: 600;
+  }
+  .wpn-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 8px 0; border-bottom: 1px solid var(--border); margin-bottom: 8px;
+  }
+  .wpn-search {
+    flex: 1; min-width: 180px; padding: 5px 9px; border-radius: 6px;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); font-size: 12px;
+  }
+  .wpn-list { max-height: 410px; overflow-y: auto; padding-right: 4px; }
+  .wpn-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 6px; border-bottom: 1px solid rgba(255,255,255,.05);
+  }
+  .wpn-row:hover { background: rgba(255,255,255,.03); }
+  .wpn-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .wpn-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
+  .wpn-sub { font-size: 11px; color: var(--muted); }
+  .wpn-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .ending-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ending-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  }
+  .ending-card h4 { margin: 0 0 6px; font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ending-card p { margin: 3px 0; font-size: 11.6px; color: var(--muted); line-height: 1.45; }
+  .pill.err { color: #ff9c92; border-color: rgba(255,95,86,.45); background: rgba(255,95,86,.12); }
+</style>
+</head>
+<body data-zone="save">
+<div class="shell">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span id="brandTitle">GTA VI 修改器</span>
+        <span id="brandBadge" class="badge">🔥 免关游戏热改存档</span>
+      </div>
+    </div>
+
+    <div class="topbar-right" id="topSaveControls">
+      <select id="slotSelect" class="slot-select"></select>
+      <button id="btnRefresh">刷新</button>
+      <button id="btnDir" title="选游戏根目录、启动器目录（VODKA/Larp/VIctory/Whiplash）或存档文件夹，自动查找存档">选游戏目录(寻档)</button>
+      <button id="btnApply" class="primary">保存到存档</button>
+      <button type="button" id="btnLangToggle" class="mini lang-btn" title="Switch entire UI to English">EN</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="nav">
+      <div class="nav-group">
+        <div id="navZoneTitle" class="nav-zone-title">🔥 存档热改 / 离线通用</div>
+        <div class="nav-item active" data-tab="money" data-zone="save">💰 资金与账户</div>
+        <div class="nav-item" data-tab="player" data-zone="save">🧬 角色、侧写与好感</div>
+        <div class="nav-item" data-tab="world" data-zone="save">🎒 弹药与迷雾</div>
+        <div class="nav-item" data-tab="weapons" data-zone="save">🔫 枪械与商店解锁</div>
+        <div class="nav-item" data-tab="perfect" data-zone="save">🏆 结局前置 / 筹备</div>
+        <div class="nav-item" data-tab="guide" data-zone="save">📖 隐藏数值图鉴</div>
+      </div>
+
+      <div class="meta-box" id="slotMetaBox">
+        <strong>未加载存档</strong>
+        请选择左侧槽位读取数据
+      </div>
+    </aside>
+
+    <main class="content">
+      <div id="saveSourceBar" class="card" style="padding:9px 14px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;">
+            <span id="saveSrcLabel">📁 已自动识别存档源</span>
+            <button type="button" id="btnHelpSaveDiscover" class="help-dot" data-help-target="helpSaveDiscover" title="查看通用寻档说明">?</button>
+          </span>
+          <select id="discoveredSelect" style="flex:1;min-width:240px;"></select>
+          <button type="button" class="mini" id="btnAutoDetect">🔍 重新自动搜寻</button>
+        </div>
+        <div id="helpSaveDiscover" class="help-pop hidden">
+          <b>支持所有启动器（不仅限于 VODKA）：</b><br>
+          点顶部「选游戏目录(寻档)」时，<b>直接选择你的 GTA 6 游戏文件夹或启动器根目录</b>（比如 VODKA、Larp、VIctory、Whiplash 所在文件夹），无需自己一层层点进隐藏子目录，软件会自动向下检索以及排查 <code>AppData</code> 下的真实存档位置。如果装了多个启动器，可在这里直接下拉切换！
+        </div>
+      </div>
+      <div id="runningBanner" class="alert info hidden">
+        <span id="runningText"></span>
+      </div>
+      <div id="errorBanner" class="alert err hidden"></div>
+
+      <!-- TAB 1: MONEY -->
+      <section id="tab-money" class="tab active">
+        <div class="card">
+          <div class="card-title">
+            <span id="moneyCardTitle">资金容器与银行账户</span>
+            <button class="mini" id="btnMaxAllMoney">一键安全拉满当前可用上限</button>
+          </div>
+          <div id="moneyList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span id="moneyMirrorTitle">资金隐藏镜像说明（工具自动联动同步，无需手动改）</span></div>
+          <div id="moneyMirrorHint" class="hint">
+            GTA VI 不是只存一个数字。每次改钱，本修改器会同步更新 5 处关联值：<code>stat 265 (随身现金)</code>、<code>stat 262 (BuckMe 支票)</code>、<code>stat 274 (现金+银行总和)</code>、<code>stat 275 (家庭储蓄)</code>、<code>stat 266 (床底藏钱)</code>，并修正 <code>ScriptBankLedger</code> 账本末条流水与待入账工资队列。
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PLAYER & WORLD -->
+      <section id="tab-player" class="tab">
+        <div class="card">
+          <div class="card-title">
+            <span id="playerPresetTitle">快捷预设</span>
+            <div class="controls">
+              <button class="mini" id="btnWashProfiles">一键洗白侧写（专业+4 & 负面积怨归0）</button>
+              <button class="mini" id="btnMaxChars">一键拉满双主角体格 / 能力上限 / 特殊条 / 技能</button>
+            </div>
+          </div>
+          <div id="playerPresetHint" class="hint">
+            提示：技能修改会自动跳过与体重绑定的 <code>槽位 14</code>；Jason 力量最高安全档为 <code>3</code>（游戏内显示 4/5 级），强改 <code>4</code> 可能导致健身房卡住。
+          </div>
+        </div>
+
+        <div class="grid-2" id="charCards"></div>
+
+        <div class="card">
+          <div class="card-title"><span id="playerRelCardTitle">双主角关系、生命与时间</span></div>
+          <div class="row" id="relRow"></div>
+          <div class="row">
+            <div class="row-label">
+              <strong id="healthRowTitle">当前生命值（PlayerPed fHealth）</strong>
+              <span id="healthRowHint" class="hint">范围 <code>1 ~ 250</code>。普通满血上限为 <code>100</code>，超过 100 属于游戏内超额血量（会被游戏记录在 OVERPOWERS）。</span>
+            </div>
+            <div class="controls">
+              <input id="worldHealth" type="number" class="small-input" min="1" max="250" step="1" />
+              <button class="mini" onclick="document.getElementById('worldHealth').value='250'">250</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-label">
+              <strong id="timeRowTitle">游戏内时间（只改时/分，不动日期）</strong>
+              <span id="timeRowHint" class="hint">只同步修改 <code>SimpleVariables</code>、<code>Persistence</code> 和 <code>LastTimeOfDay</code> 的时分，保留年月日防止破坏任务/商店冷却。</span>
+            </div>
+            <div class="controls">
+              <label class="chk"><input type="checkbox" id="chkEditTime" /> <span id="lblChkEditTime">修改时间</span></label>
+              <input id="worldHour" type="number" class="small-input" min="0" max="23" /> :
+              <input id="worldMin" type="number" class="small-input" min="0" max="59" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: AMMO & FOG -->
+      <section id="tab-world" class="tab">
+        <div class="card">
+          <div class="card-title"><span id="ammoCardTitle">弹药补充（Missing Ammo）</span></div>
+          <div id="ammoSection"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span id="fogCardTitle">地图战争迷雾（FogOfWar）</span></div>
+          <div id="fogSection"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3A: WEAPONS & SHOP UNLOCK -->
+      <section id="tab-weapons" class="tab">
+        <div class="card">
+          <div class="card-title">
+            <span id="wpnCardTitle">🔫 自选枪械解锁、金色武器 & 商店同步解锁</span>
+            <span id="wpnSelBadge" class="pill">未勾选任何项</span>
+          </div>
+          <div id="wpnIntroHint" class="hint" style="margin-bottom:8px;">
+            说明：基础与重型武器（如第5章才解锁的 <code>GLR40 六管榴弹炮</code>、<code>H-AT 火箭筒</code>、<code>LMG 6</code>）同时支持<b>直接发进武器柜/后备箱</b>和<b>同步解锁商店购买标记（<code>0→14</code>：可见/解锁/可购买）</b>。提示：重武器通常需要前往<b>大型军火店</b>（如 Big Shots、Woodhatch、Black Eagle、Phil's Ammu-Nation）才能看到商品货架；所有写入均经过防丢校验（实验性，请保留自动备份）。
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:8px;">
+            <span id="wpnTargetLabel" class="hint"><strong>发放到角色：</strong></span>
+            <label class="chk"><input type="checkbox" id="chkWpnTargetLucia" checked /> <span id="lblWpnTargetLucia">露西娅 (Lucia)</span></label>
+            <label class="chk"><input type="checkbox" id="chkWpnTargetJason" checked /> <span id="lblWpnTargetJason">杰森 (Jason)</span></label>
+            <span style="color:var(--border);">|</span>
+            <label class="chk"><input type="checkbox" id="chkWpnAlsoShop" checked /> <span id="lblWpnAlsoShop">同步解锁所选武器商店标记</span></label>
+            <label class="chk"><input type="checkbox" id="chkWpnFillAmmo" checked /> <span id="lblWpnFillAmmo">顺便补齐缺失弹药（含榴弹/RPG/特殊）</span></label>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <button type="button" class="mini" id="btnWpnUnlockAllShop">🔓 一键解锁全部商店锁定武器</button>
+            <button type="button" class="mini" id="btnWpnRangeGold">✨ 一键解锁靶场42金牌 + 金色镀层/专属枪 (12项)</button>
+            <button type="button" class="mini" id="btnWpnClearAll">清空全部勾选</button>
+            <span id="wpnHeadroomInfo" class="hint" style="margin-left:auto;"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="subtabs" id="wpnSubTabs">
+            <button type="button" class="subtab-btn active" data-wtab="base">基础与重型武器</button>
+            <button type="button" class="subtab-btn" data-wtab="standouts">传奇 / 奖励 / 剧情枪</button>
+            <button type="button" class="subtab-btn" data-wtab="variants">角色限定 / 金色变体</button>
+            <button type="button" class="subtab-btn" data-wtab="rewards">金色镀层 & 仅商店旗标</button>
+          </div>
+          <div id="wpnFilterWrap">
+            <div class="chip-bar" id="wpnCatChips"></div>
+            <div class="wpn-toolbar">
+              <input type="text" id="wpnSearchInp" class="wpn-search" placeholder="搜索武器名（中文/英文，如 GLR40 / 榴弹 / 蒙蒂 / RPG / 机枪）" />
+              <label class="chk" id="lblWpnOnlyUnowned"><input type="checkbox" id="chkWpnOnlyUnowned" /> <span id="txtWpnOnlyUnowned">仅看未拥有</span></label>
+              <label class="chk" id="lblWpnOnlyShopLocked"><input type="checkbox" id="chkWpnOnlyShopLocked" /> <span id="txtWpnOnlyShopLocked">仅看商店未解锁</span></label>
+              <button type="button" class="mini" id="btnWpnSelectFiltered">全选当前筛选</button>
+            </div>
+          </div>
+          <div id="wpnListBox" class="wpn-list">
+            <div class="hint">请先加载存档...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3B: GOOD ENDINGS, PERFECT RATINGS & HEIST PREP -->
+      <section id="tab-perfect" class="tab">
+        <div class="card">
+          <div class="card-title">
+            <span id="endingCardTitle">🌟 终章最佳结局硬门槛体检（Two Years Later · 家庭团聚）</span>
+            <div class="controls">
+              <span id="endingMetricsPill" class="pill">未读取</span>
+              <button type="button" class="mini" id="btnGoodEndingFill">一键补齐终章数值门槛</button>
+            </div>
+          </div>
+          <div id="endingMetricsBox" class="hint">请先加载存档...</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span id="chapterCardTitle">📚 全章节好结局前置核查（第 1～5 章 + 终局分支）</span>
+            <span id="chapterPill" class="pill">未读取</span>
+          </div>
+          <div id="chapterGuideBox" class="ending-grid" style="margin-bottom:10px;"></div>
+          <div id="chapterFooterHint" class="hint">提示：标有「存档可改」的项目点击<b>一键补齐</b>或下方勾选后，再点顶部<b>保存到存档</b>才会写入硬盘；标有「剧情手选」的节点由 RAGE 脚本实时判定，按卡片提示在任务中操作即可。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span id="heistCardTitle">🏦 第三章银行劫案 · 筹备完美修复（ScriptHeist）</span>
+            <span id="heistStatusPill" class="pill">未读取</span>
+          </div>
+          <div id="heistPrepBox" class="hint">请先加载存档...</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span id="actCardTitle">🏅 活动 / 靶场 / 竞速 全金牌评级（activities2）</span>
+            <div class="controls">
+              <button type="button" class="mini" id="btnActSelectVerified">全选已验证项</button>
+              <button type="button" class="mini" id="btnActClear">取消勾选</button>
+            </div>
+          </div>
+          <div id="activitiesGoldBox" class="hint">请先加载存档...</div>
+        </div>
+      </section>
+
+      <!-- TAB 5: HIDDEN VALUES GUIDE -->
+      <section id="tab-guide" class="tab">
+        <div class="card">
+          <div class="card-title"><span id="guideCardTitle">GTA VI 存档核心隐藏数值作用详解</span></div>
+          <div id="guideGridBox" class="guide-grid">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span id="guideLiveTitle">当前存档实时隐藏数值透视</span></div>
+          <div id="hiddenLiveBox" class="hint" style="margin-bottom:8px;"></div>
+          <table class="table" id="hiddenStatsTable">
+            <thead>
+              <tr><th id="thStatName">隐藏统计项</th><th id="thStatTotal">全局 / 合计</th><th>Lucia</th><th>Jason</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-row">
+      <div id="footerSaveControls" style="display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap;">
+        <label id="lblChkHotSaveWrap" class="chk" title="不覆盖原 vN 版本文件夹，原子写入新版本 v(N+1)；游戏运行中会自动强制启用此模式">
+          <input type="checkbox" id="chkHotSave" checked /> <span id="lblChkHotSave">热改模式（写入新版本 vN+1，不覆盖原档）</span>
+        </label>
+        <label id="lblChkBumpTimeWrap" class="chk" title="勾选后把修改后的存档时间戳更新为当前时间，游戏点「继续」会直接载入它">
+          <input type="checkbox" id="chkBumpTime" checked /> <span id="lblChkBumpTime">更新时间戳</span>
+        </label>
+        <select id="backupSelect" style="max-width:180px;"></select>
+        <button id="btnRestore" class="mini danger" disabled>还原备份</button>
+      </div>
+      <span id="statusMsg" class="status-msg" style="margin-left:auto;">就绪</span>
+    </div>
+    <div id="footerNotice" class="footer-notice"></div>
+  </footer>
+</div>
+
+<script>
+const I18N_KEY = "gta6_editor_lang";
+let LANG = (function () {
+  try { return localStorage.getItem(I18N_KEY) === "en" ? "en" : "zh"; } catch (_) { return "zh"; }
+})();
+const t = (zh, en) => (LANG === "en" ? en : zh);
+const escHtml = s => String(s || "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+const STATE = {
+  gameRunning: [],
+  slots: [],
+  discoveredDirs: [],
+  current: null,
+  savesDir: "",
+  ammoSelected: { lucia: false, jason: false, includeSpecial: false },
+  fogReveal: false,
+  fogLeaveOne: true,
+};
+
+const MONEY_META = {
+  cash: {
+    zh: ["随身现金（Cash）", "角色口袋里的现金，游戏硬上限 $20,000（同步写入 stat 265 / 274）。"],
+    en: ["Pocket Cash", "Cash carried by the character; hard cap $20,000 (synced with stat 265 / 274)."]
+  },
+  stash: {
+    zh: ["安全屋床底私房钱（Stash）", "安全屋 10 个储钱箱（单箱 $20,000，合计上限 $200,000），同步 stat 266。实验性修改。"],
+    en: ["Safehouse Stash", "10 safehouse stash boxes ($20,000 each, $200,000 total), synced with stat 266. Experimental."]
+  },
+  bank: {
+    zh: ["BuckMe 支票账户（Checking）", "主日常消费账户，按剧情卡档决定上限（Standard $15k / Silver $100k / Gold $500k / Black $200w）。同步 stat 262 与支票账本。"],
+    en: ["BuckMe Checking", "Primary checking account capped by card tier (Standard $15k / Silver $100k / Gold $500k / Black $2M). Synced with stat 262 & ledger."]
+  },
+  savings: {
+    zh: ["家庭储蓄账户（Family Savings）", "Lucia & Jason 共享储蓄，安全上限 $2,000,000（200万），同步 stat 275 与储蓄账本。"],
+    en: ["Family Savings", "Shared Lucia & Jason savings; safe cap $2,000,000, synced with stat 275 & savings ledger."]
+  },
+  pending: {
+    zh: ["BuckMe 待入账工资（Pending）", "写入待结算队列后，进游戏由系统作为合法收入打入 BuckMe（建议不超过 $750,000）。"],
+    en: ["BuckMe Pending Income", "Queued payout credited legitimately in-game into BuckMe checking (recommended cap $750,000)."]
+  }
+};
+
+const LEVEL_LABELS = {
+  muscle: ["力量 (Muscle)", "Muscle"],
+  cardio: ["心肺耐力 (Cardio)", "Cardio"],
+  focus: ["专注力 (Focus)", "Focus"]
+};
+
+const GROWTH_LABELS = {
+  healthmax: ["生命条上限", "Health Bar Cap"],
+  staminamax: ["体力条上限", "Stamina Bar Cap"],
+  meleestaminamax: ["近战耐力上限", "Melee Stamina Cap"],
+  specialabilitymax: ["专注槽上限", "Focus Bar Cap"]
+};
+
+function renderGuideCards() {
+  const box = document.getElementById("guideGridBox");
+  if (!box) return;
+  const cards = LANG === "en" ? [
+    ["1. Money Boxes & Stack Caps", "Pocket cash hard-caps at <code>$20,000</code>; safehouse stash holds 10 boxes totaling <code>$200,000</code>; BuckMe Checking scales by card tier (Standard $15k → Silver $100k → Gold $500k → Black $2M). Exceeding box caps gets trimmed on load — use Family Savings <code>$2M</code> or <code>pending</code> payouts instead."],
+    ["2. Dual-Write Lock (Physique + Stats)", "Muscle, cardio, focus, and weight live in both <code>Stats</code> and <code>ScriptCharacterPhysique</code>. Editing Stats alone reverts in-game; leveling up must also zero progress points and recompute <code>$0x98a91935 = 4×muscle + weight</code> to prevent unintended weight loss."],
+    ["3. 37-Slot Attribute Vector (attributeSet)", "Slots <code>0~3</code> and <code>30~33</code> mirror the 4 growth caps (Health / Stamina / Melee / Focus); slots <code>9,10,13,15,19,20,35</code> are 7 hidden skills (safe up to 99); slot <code>24</code> is the special meter; slot <code>14</code> conflicts with weight and is skipped; slot <code>29</code> derives from muscle."],
+    ["4. Criminal Profile, Level & Hidden Ledger", "Profile score <code>$0x177caa16</code> spans <code>-100 ~ +4</code> (+4 Professional / -25 Hardened / -55 Violent / -100 Psycho). Nearby <code>profileLevel ($0x5a5b3473)</code> at <code>3</code> marks Irredeemable (3 cracks), while <code>Stats</code> tracks <code>numnegativetemperamentevents</code>. When washing, raise score, zero negative events, and reset level to <code>0</code> (clearing Irredeemable is experimental — keep backups)."],
+    ["5. Fog of War & Trophy Flags (Region visited)", "Full map visibility uses both the 889-cell <code>FogOfWar</code> grid and 52 <code>Region visited</code> flags in <code>Stats</code>. Check “Leave 1 region unvisited” so stepping into it in-game naturally pops the map achievement."],
+    ["6. ASAV Container Integrity & Continue Order", "Xbox / VODKA saves carry 4 integrity layers: <code>ASAV</code> signed-JOAAT header, <code>AES-256-CTR</code> encryption, trailing <code>HMAC-SHA256</code>, and the <code>296B Save Game Header</code>. “Continue” loads whichever slot has the newest timestamp."]
+  ] : [
+    ["1. 资金盒子与隐藏上限（Boxes & Stack）", "随身钱包硬上限 <code>$20,000</code>；床底藏钱固定 10 个箱子共 <code>$200,000</code>；BuckMe 支票随剧情扩容（Standard $15k → Silver $100k → Gold $500k → Black $200w）。超盒上限改数读档会被裁掉，需用家庭储蓄 <code>$200w</code> 或待入账 <code>pending</code>。"],
+    ["2. 双写锁防回滚（Physique + Stats）", "力量、心肺、专注、体重同时存放在 <code>Stats</code> 与 <code>ScriptCharacterPhysique</code>。只改统计区一进游戏就会还原；且升级时必须清零当前等级进度点并重算 <code>$0x98a91935 = 4×力量+体重</code>，否则角色会暴瘦。"],
+    ["3. 37 格隐藏属性向量（attributeSet）", "<code>0~3</code> 与 <code>30~33</code> 是血量/体力/近战/专注四条成长上限的双重镜像；<code>9,10,13,15,19,20,35</code> 是 7 个隐藏技能（可安全拉到 99）；<code>24</code> 是特殊能力槽；<code>14</code> 与体重冲突禁改；<code>29</code> 由肌肉值自动派生。"],
+    ["4. 犯罪侧写、崩溃点与“暗账”积怨", "荣誉分 <code>$0x177caa16</code> 范围 <code>-100 ~ +4</code>（+4黄专业 / -25橙老练 / -55紫暴力 / -100灰疯狂）。旁边 <code>profileLevel ($0x5a5b3473)</code> 到 <code>3</code> 会变“不可救药 Irredeemable”（3次裂纹），此外 <code>Stats</code> 还记录负面积怨 <code>numnegativetemperamentevents</code>。洗白时建议同时把荣誉分调高、把负面事件计数归 <code>0</code>、把崩溃点层级调回 <code>0</code>（注：已进入不可救药的档解除属实验性操作，请务必保留备份）。"],
+    ["5. 全图迷雾与奖杯标记（Region visited）", "全图不仅记录在 <code>FogOfWar</code> 的 889 个区块列表，还要在 <code>Stats</code> 里把 52 个 <code>Region visited</code> 设为真。勾选「保留 1 个未访问区域」进游戏走过去一步即可正常弹全图成就。"],
+    ["6. ASAV 容器校验与“继续游戏”顺位", "Xbox/VODKA 存档受 <code>ASAV</code> 头部 signed-JOAAT 校验、<code>AES-256-CTR</code> 加密、尾部 <code>HMAC-SHA256</code> 及 <code>296B Save Game Header</code> 四重保护。点击「继续」默认载入时间戳最新的槽位。"]
+  ];
+  box.innerHTML = cards.map(([h, p]) => `<div class="guide-item"><h4>${h}</h4><p>${p}</p></div>`).join("");
+}
+
+function renderFooterNotice() {
+  const el = document.getElementById("footerNotice");
+  if (!el) return;
+  const modText = t(
+    "修改版，非官方原版 Save Garage（NotHGM 未参与制作、审核或支持）",
+    "Modified version, not official Save Garage (not made, checked, or supported by NotHGM)"
+  );
+  const supportLabel = t("支持原作者：", "Support original: ");
+  el.innerHTML =
+    `<span>Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage" target="_blank" rel="noopener">https://github.com/NotHGM/save-garage</a>)</span>` +
+    `<span>· ${modText}</span>` +
+    `<span>· ${supportLabel}<a href="https://savegarage.dev/support" target="_blank" rel="noopener">https://savegarage.dev/support</a></span>`;
+}
+
+function applyStaticI18n() {
+  const setText = (id, zh, en) => { const el = document.getElementById(id); if (el) el.textContent = t(zh, en); };
+  const setHtml = (id, zh, en) => { const el = document.getElementById(id); if (el) el.innerHTML = t(zh, en); };
+  const setTitle = (id, zh, en) => { const el = document.getElementById(id); if (el) el.title = t(zh, en); };
+
+  document.documentElement.lang = LANG === "en" ? "en" : "zh-CN";
+  document.title = t("GTA VI 修改器 · 免关游戏热改存档版", "GTA VI Save Editor · Hot-Save Edition");
+
+  const langBtn = document.getElementById("btnLangToggle");
+  if (langBtn) {
+    langBtn.textContent = LANG === "en" ? "中文" : "EN";
+    langBtn.title = LANG === "en" ? "切换到中文界面" : "Switch entire UI to English";
+  }
+
+  setText("brandTitle", "GTA VI 修改器", "GTA VI Save Editor");
+  setText("brandBadge", "🔥 免关游戏热改存档", "🔥 Hot-Save (No Restart)");
+  setText("btnRefresh", "刷新", "Refresh");
+  setText("btnDir", "选游戏目录(寻档)", "Pick Game Dir");
+  setTitle("btnDir", "选游戏根目录、启动器目录（VODKA/Larp/VIctory/Whiplash）或存档文件夹，自动查找存档", "Select game root, launcher folder (VODKA/LARP/VIctory/Whiplash), or saves folder to auto-locate saves");
+  setText("btnApply", "保存到存档", "Save Changes");
+
+  setText("navZoneTitle", "🔥 存档热改 / 离线通用", "🔥 Hot-Save / Offline");
+  const navMap = {
+    money: ["💰 资金与账户", "💰 Money & Accounts"],
+    player: ["🧬 角色、侧写与好感", "🧬 Stats, Profile & Bond"],
+    world: ["🎒 弹药与迷雾", "🎒 Ammo & Fog of War"],
+    weapons: ["🔫 枪械与商店解锁", "🔫 Weapons & Shop Unlock"],
+    perfect: ["🏆 结局前置 / 筹备", "🏆 Endings & Heist Prep"],
+    guide: ["📖 隐藏数值图鉴", "📖 Hidden Values Guide"],
+  };
+  document.querySelectorAll(".nav-item[data-tab]").forEach(el => {
+    const pair = navMap[el.dataset.tab];
+    if (pair) el.textContent = t(pair[0], pair[1]);
+  });
+
+  if (!STATE.current) {
+    const box = document.getElementById("slotMetaBox");
+    if (box) box.innerHTML = t("<strong>未加载存档</strong>请选择左侧槽位读取数据", "<strong>No Save Loaded</strong>Select a slot above to read");
+  }
+
+  setText("saveSrcLabel", "📁 已自动识别存档源", "📁 Auto-Detected Save Source");
+  setTitle("btnHelpSaveDiscover", "查看通用寻档说明", "How universal save detection works");
+  setText("btnAutoDetect", "🔍 重新自动搜寻", "🔍 Re-Scan");
+  setHtml(
+    "helpSaveDiscover",
+    "<b>支持所有启动器（不仅限于 VODKA）：</b><br>点顶部「选游戏目录(寻档)」时，<b>直接选择你的 GTA 6 游戏文件夹或启动器根目录</b>（比如 VODKA、Larp、VIctory、Whiplash 所在文件夹），无需自己一层层点进隐藏子目录，软件会自动向下检索以及排查 <code>AppData</code> 下的真实存档位置。如果装了多个启动器，可在这里直接下拉切换！",
+    "<b>Works with all launchers (not just VODKA):</b><br>When clicking “Pick Game Dir”, <b>choose your GTA 6 game folder or launcher root</b> (e.g. VODKA, LARP, VIctory, Whiplash). The editor automatically scans nested folders and <code>AppData</code> to locate real save containers. Switch between multiple launchers anytime using this dropdown."
+  );
+
+  // Tab Money
+  setText("moneyCardTitle", "资金容器与银行账户", "Money Containers & Bank Accounts");
+  setText("btnMaxAllMoney", "一键安全拉满当前可用上限", "Max Safe Limits");
+  setText("moneyMirrorTitle", "资金隐藏镜像说明（工具自动联动同步，无需手动改）", "Hidden Mirror Sync (Handled Automatically)");
+  setHtml(
+    "moneyMirrorHint",
+    "GTA VI 不是只存一个数字。每次改钱，本修改器会同步更新 5 处关联值：<code>stat 265 (随身现金)</code>、<code>stat 262 (BuckMe 支票)</code>、<code>stat 274 (现金+银行总和)</code>、<code>stat 275 (家庭储蓄)</code>、<code>stat 266 (床底藏钱)</code>，并修正 <code>ScriptBankLedger</code> 账本末条流水与待入账工资队列。",
+    "GTA VI never stores cash in just one place. Every money edit automatically syncs 5 mirror values: <code>stat 265 (cash)</code>, <code>stat 262 (BuckMe checking)</code>, <code>stat 274 (cash+bank combined)</code>, <code>stat 275 (family savings)</code>, and <code>stat 266 (stash)</code>, plus the tail of <code>ScriptBankLedger</code> and pending payouts."
+  );
+
+  // Tab Player
+  setText("playerPresetTitle", "快捷预设", "Quick Presets");
+  setText("btnWashProfiles", "一键洗白侧写（专业+4 & 负面积怨归0）", "Wash Profiles (Pro +4 & Neg 0)");
+  setText("btnMaxChars", "一键拉满双主角体格 / 能力上限 / 特殊条 / 技能", "Max Both Physique / Caps / Meters / Skills");
+  setHtml(
+    "playerPresetHint",
+    "提示：技能修改会自动跳过与体重绑定的 <code>槽位 14</code>；Jason 力量最高安全档为 <code>3</code>（游戏内显示 4/5 级），强改 <code>4</code> 可能导致健身房卡住。",
+    "Note: Skill maxing automatically skips <code>slot 14</code> (linked to body weight). Jason's safest max muscle tier is <code>3</code> (displays as 4/5 in-game); forcing <code>4</code> may softlock the gym."
+  );
+  setText("playerRelCardTitle", "双主角关系、生命与时间", "Relationship, Health & Time");
+  setText("healthRowTitle", "当前生命值（PlayerPed fHealth）", "Current Health (PlayerPed fHealth)");
+  setHtml(
+    "healthRowHint",
+    "范围 <code>1 ~ 250</code>。普通满血上限为 <code>100</code>，超过 100 属于游戏内超额血量（会被游戏记录在 OVERPOWERS）。",
+    "Range <code>1 ~ 250</code>. Standard full health is <code>100</code>; values above 100 act as overpower health (tracked under OVERPOWERS)."
+  );
+  setText("timeRowTitle", "游戏内时间（只改时/分，不动日期）", "In-Game Clock (Hour/Min Only)");
+  setHtml(
+    "timeRowHint",
+    "只同步修改 <code>SimpleVariables</code>、<code>Persistence</code> 和 <code>LastTimeOfDay</code> 的时分，保留年月日防止破坏任务/商店冷却。",
+    "Updates only hour/minute across <code>SimpleVariables</code>, <code>Persistence</code>, and <code>LastTimeOfDay</code>, preserving the date to avoid breaking mission/shop cooldowns."
+  );
+  setText("lblChkEditTime", "修改时间", "Edit Time");
+
+  // Tab World
+  setText("ammoCardTitle", "弹药补充（Missing Ammo）", "Ammo Fill (Missing Ammo)");
+  setText("fogCardTitle", "地图战争迷雾（FogOfWar）", "Map Fog of War (FogOfWar)");
+
+  // Tab Weapons
+  setText("wpnCardTitle", "🔫 自选枪械解锁、金色武器 & 商店同步解锁", "🔫 Weapon Picker, Gold Rewards & Shop Unlock");
+  setHtml(
+    "wpnIntroHint",
+    "说明：基础与重型武器（如第5章才解锁的 <code>GLR40 六管榴弹炮</code>、<code>H-AT 火箭筒</code>、<code>LMG 6</code>）同时支持<b>直接发进武器柜/后备箱</b>和<b>同步解锁商店购买标记（<code>0→14</code>：可见/解锁/可购买）</b>。提示：重武器通常需要前往<b>大型军火店</b>（如 Big Shots、Woodhatch、Black Eagle、Phil's Ammu-Nation）才能看到商品货架；所有写入均经过防丢校验（实验性，请保留自动备份）。",
+    "Note: Base and heavy guns (e.g. Ch.5-locked <code>GLR40</code>, <code>H-AT</code>, <code>LMG 6</code>) support both <b>direct weapon-locker/trunk grant</b> and <b>shop unlock flag sync (<code>0→14</code>: visible/unlocked/purchasable)</b>. Heavy arms typically appear at <b>major gun shops</b> (Big Shots, Woodhatch, Black Eagle, Phil's Ammu-Nation). All writes pass anti-loss verification (experimental — keep automatic backups)."
+  );
+  setHtml("wpnTargetLabel", "<strong>发放到角色：</strong>", "<strong>Grant To:</strong>");
+  setText("lblWpnTargetLucia", "露西娅 (Lucia)", "Lucia");
+  setText("lblWpnTargetJason", "杰森 (Jason)", "Jason");
+  setText("lblWpnAlsoShop", "同步解锁所选武器商店标记", "Also unlock shop flags");
+  setText("lblWpnFillAmmo", "顺便补齐缺失弹药（含榴弹/RPG/特殊）", "Also fill missing ammo (incl. heavy/special)");
+  setText("btnWpnClearAll", "清空全部勾选", "Clear Selection");
+
+  const wTabMap = {
+    base: ["基础与重型武器", "Base & Heavy Guns"],
+    standouts: ["传奇 / 奖励 / 剧情枪", "Standouts / Rewards / Story"],
+    variants: ["角色限定 / 金色变体", "Character / Gold Variants"],
+    rewards: ["金色镀层 & 仅商店旗标", "Gold Plating & Shop-Only"],
+  };
+  document.querySelectorAll("#wpnSubTabs .subtab-btn").forEach(btn => {
+    const pair = wTabMap[btn.dataset.wtab];
+    if (pair) btn.textContent = t(pair[0], pair[1]);
+  });
+  const sInp = document.getElementById("wpnSearchInp");
+  if (sInp) sInp.placeholder = t("搜索武器名（中文/英文，如 GLR40 / 榴弹 / 蒙蒂 / RPG / 机枪）", "Search weapon name or ID (e.g. GLR40 / Monty / RPG / LMG / 7115d13a)");
+  setText("txtWpnOnlyUnowned", "仅看未拥有", "Unowned only");
+  setText("txtWpnOnlyShopLocked", "仅看商店未解锁", "Shop-locked only");
+  setText("btnWpnSelectFiltered", "全选当前筛选", "Select Filtered");
+
+  // Tab Perfect
+  setText("endingCardTitle", "🌟 终章最佳结局硬门槛体检（Two Years Later · 家庭团聚）", "🌟 Finale Best-Ending Hard Checks (Two Years Later)");
+  setText("btnGoodEndingFill", "一键补齐终章数值门槛", "Auto-Fill Finale Requirements");
+  setText("chapterCardTitle", "📚 全章节好结局前置核查（第 1～5 章 + 终局分支）", "📚 Chapters 1–5 & Finale Ending Checklist");
+  setHtml(
+    "chapterFooterHint",
+    "提示：标有「存档可改」的项目点击<b>一键补齐</b>或下方勾选后，再点顶部<b>保存到存档</b>才会写入硬盘；标有「剧情手选」的节点由 RAGE 脚本实时判定，按卡片提示在任务中操作即可。",
+    "Tip: Items marked “Editable” apply when you click <b>Auto-Fill</b> or check them below and press <b>Save Changes</b>. Items marked “Manual Choice” are evaluated live by RAGE scripts — follow the card instructions in-game."
+  );
+  setText("heistCardTitle", "🏦 第三章银行劫案 · 筹备完美修复（ScriptHeist）", "🏦 Chapter 3 Bank Heist Prep Fix (ScriptHeist)");
+  setText("actCardTitle", "🏅 活动 / 靶场 / 竞速 全金牌评级（activities2）", "🏅 Activities / Range / Races Gold Medals (activities2)");
+  setText("btnActSelectVerified", "全选已验证项", "Select Verified");
+  setText("btnActClear", "取消勾选", "Clear Checks");
+
+  if (!STATE.current) {
+    setText("endingMetricsPill", "未读取", "Not Loaded");
+    setText("endingMetricsBox", "请先加载存档...", "Load a save slot first...");
+    setText("chapterPill", "未读取", "Not Loaded");
+    setText("heistStatusPill", "未读取", "Not Loaded");
+    setText("heistPrepBox", "请先加载存档...", "Load a save slot first...");
+    setText("activitiesGoldBox", "请先加载存档...", "Load a save slot first...");
+    setText("wpnListBox", "请先加载存档...", "Load a save slot first...");
+    setText("wpnSelBadge", "未勾选任何项", "Nothing selected");
+    setText("btnWpnUnlockAllShop", "🔓 一键解锁全部商店锁定武器", "🔓 Unlock All Shop-Locked Guns");
+    setText("btnWpnRangeGold", "✨ 一键解锁靶场42金牌 + 金色镀层/专属枪 (12项)", "✨ Unlock 42 Range Golds + Rewards (12)");
+  }
+
+  // Tab Guide
+  setText("guideCardTitle", "GTA VI 存档核心隐藏数值作用详解", "GTA VI Core Hidden Values Explained");
+  setText("guideLiveTitle", "当前存档实时隐藏数值透视", "Live Save Hidden Telemetry");
+  setText("thStatName", "隐藏统计项", "Hidden Stat");
+  setText("thStatTotal", "全局 / 合计", "Global / Total");
+  renderGuideCards();
+
+  // Footer
+  setText("lblChkHotSave", "热改模式（写入新版本 vN+1，不覆盖原档）", "Hot-Save (commit new vN+1, keep original)");
+  setTitle("lblChkHotSaveWrap", "不覆盖原 vN 版本文件夹，原子写入新版本 v(N+1)；游戏运行中会自动强制启用此模式", "Atomically writes a new v(N+1) folder instead of overwriting vN; auto-enforced while the game runs");
+  setText("lblChkBumpTime", "更新时间戳", "Bump Timestamp");
+  setTitle("lblChkBumpTimeWrap", "勾选后把修改后的存档时间戳更新为当前时间，游戏点「继续」会直接载入它", "Sets the edited save timestamp to now so in-game Continue loads it directly");
+  setText("btnRestore", "还原备份", "Restore Backup");
+  const stEl = document.getElementById("statusMsg");
+  if (stEl && (stEl.textContent === "就绪" || stEl.textContent === "Ready")) {
+    stEl.textContent = t("就绪", "Ready");
+  }
+  renderFooterNotice();
+}
+
+function setLang(next) {
+  LANG = next === "en" ? "en" : "zh";
+  try { localStorage.setItem(I18N_KEY, LANG); } catch (_) {}
+  applyStaticI18n();
+  renderDiscoveredDirs(STATE.discoveredDirs, STATE.savesDir);
+  renderSlotSelectOptions(true);
+  setRunningBanner(STATE.gameRunning);
+  if (STATE.current) {
+    const sc = document.querySelector(".content");
+    const stTop = sc ? sc.scrollTop : 0;
+    renderAll();
+    if (sc) sc.scrollTop = stTop;
+    setStatus(t(`已切换为中文界面 · 当前 ${STATE.current.meta.slot}`, `Switched to English UI · Loaded ${STATE.current.meta.slot}`), "ok");
+  }
+}
+
+function setStatus(msg, kind = "") {
+  const el = document.getElementById("statusMsg");
+  el.textContent = msg;
+  el.className = "status-msg " + kind;
+}
+
+function showError(msg) {
+  const box = document.getElementById("errorBanner");
+  if (!msg) { box.classList.add("hidden"); box.textContent = ""; return; }
+  box.textContent = msg;
+  box.classList.remove("hidden");
+}
+
+function setRunningBanner(procs) {
+  STATE.gameRunning = procs || [];
+  const box = document.getElementById("runningBanner");
+  const txt = document.getElementById("runningText");
+  const hotChk = document.getElementById("chkHotSave");
+  if (!STATE.gameRunning.length) {
+    box.classList.add("hidden");
+    if (hotChk) hotChk.disabled = false;
+    return;
+  }
+  if (hotChk) { hotChk.checked = true; hotChk.disabled = true; }
+  const cur = STATE.current && STATE.current.meta;
+  const isAuto = !!(cur && cur.autosave);
+  const verStr = cur ? cur.version : "vN";
+  const nextVer = (cur && /^v(\d+)$/.test(cur.version)) ? `v${Number(cur.version.slice(1)) + 1}` : "vN+1";
+  if (isAuto) {
+    box.className = "alert warn";
+    txt.innerHTML = t(
+      `⚠️ 游戏运行中 (${STATE.gameRunning.join(", ")}) · 当前是<b>自动存档 ${cur.slot} (${verStr})</b>：游戏随时可能写入覆盖！建议改<b>手动存档槽（如 SARC0000）</b>热改，或趁游戏暂停点保存并立刻回游戏「载入自动存档」。`,
+      `⚠️ Game running (${STATE.gameRunning.join(", ")}) · Selected slot is <b>AUTOSAVE ${cur.slot} (${verStr})</b>: the game may write over it anytime! Prefer a <b>manual slot (e.g. SARC0000)</b>, or pause, save, and immediately reload the autosave in-game.`
+    );
+  } else {
+    box.className = "alert info";
+    box.style.borderColor = "var(--live-border)";
+    box.style.background = "rgba(45,212,191,.09)";
+    box.style.color = "#c7faf2";
+    txt.innerHTML = t(
+      `🔥 检测到游戏运行中 (${STATE.gameRunning.join(", ")}) — <b>已开启免关游戏热改存档</b>：保存时会原子写入新版本 <code>${nextVer}</code>（不覆盖原档 <code>${verStr}</code>，自动备份），回游戏按 <b>Esc → 载入游戏</b> 选择该槽位即可立即生效！`,
+      `🔥 Game running (${STATE.gameRunning.join(", ")}) — <b>Hot-Save active</b>: saving atomically commits a new <code>${nextVer}</code> (keeping <code>${verStr}</code> untouched + backed up). Return in-game and press <b>Esc → Load Game</b> to apply immediately!`
+    );
+  }
+  box.classList.remove("hidden");
+}
+
+function activateTab(tabName) {
+  document.querySelectorAll(".nav-item").forEach(x => {
+    x.classList.toggle("active", x.dataset.tab === tabName);
+  });
+  document.querySelectorAll(".tab").forEach(x => {
+    x.classList.toggle("active", x.id === "tab-" + tabName);
+  });
+  setRunningBanner(STATE.gameRunning);
+}
+function switchTab(tabName) { activateTab(tabName); }
+
+document.querySelectorAll(".nav-item").forEach(item => {
+  item.addEventListener("click", () => activateTab(item.dataset.tab));
+});
+
+function renderDiscoveredDirs(list, currentDir) {
+  const sel = document.getElementById("discoveredSelect");
+  sel.innerHTML = "";
+  const dirs = list || [];
+  if (!dirs.length) {
+    sel.innerHTML = `<option value="">${t("未自动发现其他启动器存档（可点右上角「选游戏目录(寻档)」指定）", "No other launcher saves found (use “Pick Game Dir” above)")}</option>`;
+    return;
+  }
+  for (const d of dirs) {
+    const opt = document.createElement("option");
+    opt.value = d.path;
+    opt.textContent = (LANG === "en" && d.enLabel) ? d.enLabel : d.label;
+    sel.appendChild(opt);
+  }
+  if (currentDir && dirs.some(d => d.path === currentDir)) {
+    sel.value = currentDir;
+  }
+}
+
+function renderSlotSelectOptions(keepSelected = true) {
+  const sel = document.getElementById("slotSelect");
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = "";
+  if (!STATE.slots.length) {
+    sel.innerHTML = `<option value="">${t("未发现存档", "No saves found")}</option>`;
+    return;
+  }
+  for (const s of STATE.slots) {
+    const opt = document.createElement("option");
+    opt.value = s.slotDir;
+    const lbl = (LANG === "en" && s.enLabel) ? s.enLabel : s.label;
+    opt.textContent = lbl + (s.timeStr ? ` · ${s.timeStr}` : "");
+    if (s.error) opt.disabled = true;
+    sel.appendChild(opt);
+  }
+  if (keepSelected && prev && STATE.slots.some(s => s.slotDir === prev)) {
+    sel.value = prev;
+  }
+}
+
+async function applySlotListResponse(res, keepSelected = true) {
+  if (!res || !res.ok) {
+    showError((res && res.error) || t("扫描失败", "Scan failed"));
+    setStatus(t("扫描失败", "Scan failed"), "err");
+    return;
+  }
+  STATE.slots = res.slots || [];
+  STATE.discoveredDirs = res.discoveredDirs || [];
+  STATE.savesDir = res.savesDir || "";
+  renderDiscoveredDirs(STATE.discoveredDirs, STATE.savesDir);
+  setRunningBanner(res.gameRunning);
+  if (res.warning) showError(res.warning);
+
+  renderSlotSelectOptions(keepSelected);
+  if (!STATE.slots.length) {
+    setStatus(t("未找到存档", "No saves found"), "err");
+    return;
+  }
+  await loadSelectedSlot();
+  if (res.autoDetected) {
+    const dTag = (LANG === "en" && res.detectedTag === "通用存档") ? "Generic Saves" : res.detectedTag;
+    setStatus(t(`已自动识别 [${res.detectedTag}] 存档位置（共 ${res.detectedCount} 个存档）`, `Auto-detected [${dTag}] (${res.detectedCount} saves)`), "ok");
+  }
+}
+
+async function refreshSlots(keepSelected = true) {
+  showError("");
+  setStatus(t("正在自动识别与扫描存档...", "Auto-detecting and scanning saves..."));
+  const res = await window.pywebview.api.list_slots();
+  await applySlotListResponse(res, keepSelected);
+}
+
+async function loadSelectedSlot() {
+  const slotDir = document.getElementById("slotSelect").value;
+  if (!slotDir) return;
+  showError("");
+  setStatus(t("正在解密读取存档...", "Decrypting and reading save..."));
+  const res = await window.pywebview.api.read_slot(slotDir);
+  if (!res.ok) { showError(res.error || t("读取失败", "Failed to read save")); setStatus(t("读取失败", "Read failed"), "err"); return; }
+  STATE.current = res;
+  STATE.ammoSelected = { lucia: false, jason: false, includeSpecial: false };
+  STATE.fogReveal = false;
+  setRunningBanner(res.gameRunning);
+  renderAll();
+  setStatus(t(`已加载 ${res.meta.slot} (${res.meta.title})`, `Loaded ${res.meta.slot} (${res.meta.title})`), "ok");
+}
+
+function renderAll() {
+  const d = STATE.current;
+  if (!d) return;
+  const m = d.meta;
+  document.getElementById("slotMetaBox").innerHTML = `
+    <strong>${escHtml(m.slot)} · ${escHtml(m.title || "-")}</strong>
+    ${t("进度：", "Progress: ")}${m.percent}% · ${escHtml(m.version)}<br>
+    ${t("时间：", "Time: ")}${escHtml(m.timeStr)}<br>
+    ${t("体积：", "Size: ")}${Math.round(m.asavSize / 1024)} KB (ASAV v2)
+  `;
+  renderMoney(d);
+  renderPlayerAndWorld(d);
+  renderAmmoAndFog(d);
+  renderWeapons(d);
+  renderGuideTelemetry(d);
+  renderPerfect(d);
+  renderBackups(d.backups || []);
+}
+
+function renderMoney(d) {
+  const container = document.getElementById("moneyList");
+  container.innerHTML = "";
+  const items = d.money.items || [];
+  if (!items.length) {
+    container.innerHTML = `<div class="hint">${t("当前存档未检测到可编辑资金容器。", "No editable money containers detected in this save.")}</div>`;
+    return;
+  }
+  for (const it of items) {
+    const mm = MONEY_META[it.kind];
+    const info = mm ? { name: mm[LANG][0], desc: mm[LANG][1] } : { name: it.kind, desc: t("资金项", "Money account") };
+    const who = it.inv === 0 ? t("Lucia / 共享", "Lucia / Shared") : "Jason";
+    const maxSafe = it.max ?? it.value;
+    const maxStacks = it.maxStacks ?? maxSafe;
+    const canStack = it.kind === "bank" || it.kind === "pending";
+    const tierBadge = it.tier ? `<span class="pill ok">${t("档位: ", "Tier: ")}${it.tier.toUpperCase()}</span>` : "";
+
+    const row = document.createElement("div");
+    row.className = "row";
+    row.dataset.inv = it.inv;
+    row.dataset.idx = it.idx;
+    row.dataset.old = it.value;
+    row.dataset.kind = it.kind;
+    row.innerHTML = `
+      <div class="row-label">
+        <strong>${info.name} <span class="pill">${who}</span> ${tierBadge}</strong>
+        <span class="hint">${info.desc} ${t("安全上限：", "Safe cap: ")}<code>$${Number(maxSafe).toLocaleString()}</code>${canStack ? `（${t("叠箱上限：", "Stack cap: ")}<code>$${Number(maxStacks).toLocaleString()}</code>）` : ""}</span>
+      </div>
+      <div class="controls">
+        ${canStack ? `<label class="chk" title="${t("利用隐藏堆栈扩容突破当前卡片盒装上限", "Use hidden stack expansion to bypass card tier cap")}"><input type="checkbox" class="money-stacks" /> ${t("突破上限", "Bypass Cap")}</label>` : ""}
+        <input type="number" class="num-input money-val" min="0" max="999999999" value="${it.value}" data-max="${maxSafe}" data-max-stacks="${maxStacks}" />
+        <button class="mini money-max-btn">${t("拉满", "Max")}</button>
+      </div>
+    `;
+    const inp = row.querySelector(".money-val");
+    const chk = row.querySelector(".money-stacks");
+    row.querySelector(".money-max-btn").addEventListener("click", () => {
+      inp.value = (chk && chk.checked) ? maxStacks : maxSafe;
+    });
+    container.appendChild(row);
+  }
+}
+
+function renderPlayerAndWorld(d) {
+  const wrap = document.getElementById("charCards");
+  wrap.innerHTML = "";
+
+  const pChars = Object.fromEntries((d.player.characters || []).map(c => [c.key, c]));
+  const lChars = Object.fromEntries((d.levels.characters || []).map(c => [c.key, c]));
+  const gChars = Object.fromEntries((d.growth.characters || []).map(c => [c.key, c]));
+  const tNeg = (d.temperament || {}).numnegativetemperamentevents || {};
+  const tPos = (d.temperament || {}).numpositivetemperamentevents || {};
+
+  function profileTag(pc) {
+    if (!pc) return t("未知", "Unknown");
+    if (pc.profileLevel >= 3 || pc.profileTier === "irredeemable") return t("5档·不可救药(裂纹)", "Tier 5 · Irredeemable");
+    if (pc.profile >= 0) return t("1档·专业(黄)", "Tier 1 · Professional");
+    if (pc.profile >= -40) return t("2档·老练(橙)", "Tier 2 · Hardened");
+    if (pc.profile > -80) return t("3档·暴力(紫)", "Tier 3 · Violent");
+    return t("4档·疯狂(浅灰)", "Tier 4 · Psycho");
+  }
+
+  for (const who of ["lucia", "jason"]) {
+    const pc = pChars[who];
+    const lc = lChars[who];
+    const gc = gChars[who];
+    const title = who === "lucia" ? t("Lucia（露西娅）", "Lucia") : t("Jason（杰森）", "Jason");
+    const card = document.createElement("div");
+    card.className = "card char-card";
+    card.dataset.who = who;
+
+    let levelsHtml = "";
+    if (lc && lc.levels) {
+      for (const k of ["muscle", "cardio", "focus"]) {
+        const lv = lc.levels[k];
+        if (!lv) continue;
+        levelsHtml += `
+          <div class="row">
+            <div class="row-label">
+              <strong>${t(LEVEL_LABELS[k][0], LEVEL_LABELS[k][1])}</strong>
+              <span class="hint">${t(`范围 <code>0 ~ ${lv.max}</code>，隐藏双写同步至 Physique 与 Stats`, `Range <code>0 ~ ${lv.max}</code>, dual-synced to Physique & Stats`)}</span>
+            </div>
+            <div class="controls">
+              <input type="number" class="small-input lv-input" data-attr="${k}" data-orig="${lv.value}" min="0" max="${lv.max}" value="${lv.value}" />
+            </div>
+          </div>`;
+      }
+      if (lc.weight) {
+        levelsHtml += `
+          <div class="row">
+            <div class="row-label">
+              <strong>${t("体重 (Weight)", "Weight")}</strong>
+              <span class="hint">${t(`范围 <code>0 ~ ${lc.weight.max}</code>；影响体型合成值 <code>4×力量+体重</code>（满力量时默认清 0）`, `Range <code>0 ~ ${lc.weight.max}</code>; feeds composite build <code>4×muscle + weight</code> (0 at max muscle)`)}</span>
+            </div>
+            <div class="controls">
+              <input type="number" class="small-input lv-input" data-attr="weight" data-orig="${lc.weight.value}" min="0" max="${lc.weight.max}" value="${lc.weight.value}" />
+            </div>
+          </div>`;
+      }
+    }
+
+    let growthHtml = "";
+    if (gc && gc.capacities) {
+      for (const k of ["healthmax", "staminamax", "meleestaminamax", "specialabilitymax"]) {
+        const cap = gc.capacities[k];
+        if (!cap) continue;
+        growthHtml += `
+          <div class="row">
+            <div class="row-label">
+              <strong>${t(GROWTH_LABELS[k][0], GROWTH_LABELS[k][1])}</strong>
+              <span class="hint">${t(`当前 <code>${cap.value}/${cap.max}</code>（四重同步）`, `Current <code>${cap.value}/${cap.max}</code> (4-way sync)`)}</span>
+            </div>
+            <div class="controls">
+              <input type="number" class="small-input gr-input" data-cap="${k}" data-orig="${cap.value}" min="0" max="${cap.max}" value="${cap.value}" />
+            </div>
+          </div>`;
+      }
+    }
+
+    const skillsMin = pc && pc.skills ? Math.min(...pc.skills) : 50;
+    const vestState = pc ? pc.vest.state : "no_vest";
+    const vestBadge = vestState === "worn" ? t("已穿戴满甲", "Worn (Full)")
+      : vestState === "stored" ? t("已有满甲未穿", "Stored (Full)")
+      : vestState === "can_add" ? t("拥有防弹衣(空甲)", "Owned (Empty)")
+      : t("未持有防弹衣", "Not Owned");
+    const negRow = tNeg[who];
+    const posRow = tPos[who];
+    const profVal = pc && pc.profile !== null ? Number(pc.profile.toFixed(2)) : -25;
+    const profLvl = pc && pc.profileLevel !== null ? pc.profileLevel : 0;
+
+    card.innerHTML = `
+      <div class="card-title">
+        <span>${title}</span>
+        <span class="pill ${profLvl > 0 ? 'warn' : 'ok'}">${profileTag(pc)} · Lvl ${profLvl}</span>
+      </div>
+      ${levelsHtml}
+      ${growthHtml}
+      <div class="row">
+        <div class="row-label">
+          <strong>${t("特殊能力条 & 7 项隐藏技能", "Special Meter & 7 Hidden Skills")}</strong>
+          <span class="hint">${t(`特殊槽当前 <code>${pc ? pc.meter : '-'}/100</code> · 技能最低 <code>${skillsMin}/99</code>`, `Meter <code>${pc ? pc.meter : '-'}/100</code> · Min skill <code>${skillsMin}/99</code>`)}</span>
+        </div>
+        <div class="controls" style="flex-direction:column;align-items:flex-end;">
+          <label class="chk"><input type="checkbox" class="p-meter" /> ${t("拉满特殊槽 (100)", "Fill Meter (100)")}</label>
+          <label class="chk"><input type="checkbox" class="p-skills" /> ${t("拉满技能 (99)", "Max Skills (99)")}</label>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">
+          <strong>${t("犯罪侧写荣誉分（-100 ~ +4）", "Criminal Profile Score (-100 ~ +4)")}</strong>
+          <span class="hint">${t(`当前 <code>${profVal}</code>。写超过 +4 会被游戏打回；+4 专业 / -25 老练 / -55 暴力 / -100 疯狂`, `Current <code>${profVal}</code>. Values &gt; +4 clamp back; +4 Pro / -25 Hardened / -55 Violent / -100 Psycho`)}</span>
+        </div>
+        <div class="controls" style="flex-direction:column;align-items:flex-end;gap:4px;">
+          <div style="display:flex;gap:4px;align-items:center;">
+            <input type="number" class="small-input p-profile-score" min="-100" max="4" step="0.5" value="${profVal}" data-orig="${profVal}" />
+            <button type="button" class="mini p-prof-btn" data-val="4">+4</button>
+            <button type="button" class="mini p-prof-btn" data-val="-25">-25</button>
+            <button type="button" class="mini p-prof-btn" data-val="-100">-100</button>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">
+          <strong>${t("隐藏崩溃点层级（profileLevel 0~3）", "Hidden Crash Level (profileLevel 0–3)")}</strong>
+          <span class="hint">${t("0=正常，1~2=裂纹警告，3=不可救药 Irredeemable（3档清零属实验性）", "0=Normal, 1–2=Crack Warning, 3=Irredeemable (clearing 3 is experimental)")}</span>
+        </div>
+        <div class="controls">
+          <input type="number" class="small-input p-profile-level" min="0" max="3" step="1" value="${profLvl}" data-orig="${profLvl}" />
+          <button type="button" class="mini p-lvl-zero">${t("归 0", "Zero")}</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">
+          <strong>${t("暗账 · 负面 / 正面事件隐藏计数器", "Hidden Temperament Event Counters")}</strong>
+          <span class="hint">${t(`即 <code>numnegativetemperamentevents</code>（当前 <code>${negRow ? negRow.value : '-'}</code>）与正面计数（<code>${posRow ? posRow.value : '-'}</code>），改侧写建议同时清零负面事件`, `<code>numnegativetemperamentevents</code> (<code>${negRow ? negRow.value : '-'}</code>) &amp; positive counter (<code>${posRow ? posRow.value : '-'}</code>). Zero negative when washing profile.`)}</span>
+        </div>
+        <div class="controls" style="flex-direction:column;align-items:flex-end;gap:4px;">
+          <div style="display:flex;gap:4px;align-items:center;">
+            <span class="hint">${t("负面", "Neg")}</span>
+            <input type="number" class="small-input p-neg-events" min="0" max="999999999" value="${negRow ? negRow.value : 0}" data-orig="${negRow ? negRow.value : 0}" ${negRow ? '' : 'disabled'} />
+            <button type="button" class="mini p-neg-zero" ${negRow ? '' : 'disabled'}>${t("洗白归 0", "Zero")}</button>
+          </div>
+          <div style="display:flex;gap:4px;align-items:center;">
+            <span class="hint">${t("正面", "Pos")}</span>
+            <input type="number" class="small-input p-pos-events" min="0" max="999999999" value="${posRow ? posRow.value : 0}" data-orig="${posRow ? posRow.value : 0}" ${posRow ? '' : 'disabled'} />
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">
+          <strong>${t(`防弹衣护甲（${vestBadge}）`, `Body Armor Vest (${vestBadge})`)}</strong>
+          <span class="hint">${t("需先拥有防弹衣，加满后为 150 护甲", "Requires owning a vest; fills armor to 150")}</span>
+        </div>
+        <div class="controls">
+          <label class="chk"><input type="checkbox" class="p-vest" ${vestState === 'no_vest' ? 'disabled' : ''} /> ${t("补满并穿戴 (150)", "Fill & Equip (150)")}</label>
+        </div>
+      </div>
+    `;
+    const scoreInp = card.querySelector(".p-profile-score");
+    card.querySelectorAll(".p-prof-btn").forEach(btn => {
+      btn.addEventListener("click", () => { scoreInp.value = btn.dataset.val; });
+    });
+    card.querySelector(".p-lvl-zero").addEventListener("click", () => {
+      card.querySelector(".p-profile-level").value = "0";
+    });
+    const negBtn = card.querySelector(".p-neg-zero");
+    if (negBtn) {
+      negBtn.addEventListener("click", () => {
+        card.querySelector(".p-neg-events").value = "0";
+      });
+    }
+    wrap.appendChild(card);
+  }
+
+  // Relationship + health + time
+  const rel = d.player.relationship || {};
+  const relRow = document.getElementById("relRow");
+  relRow.innerHTML = `
+    <div class="row-label">
+      <strong>${t(`两人好感度 / 关系值（当前 ${rel.value ?? '-'} / 阶段 Lv.${rel.level ?? '-'} · 档上限 ${rel.cap ?? 100}）`, `Relationship Bond (${rel.value ?? '-'} / Lv.${rel.level ?? '-'} · Story Cap ${rel.cap ?? 100})`)}</strong>
+      <span class="hint">${t(`正常区间 <code>${rel.lowerCap ?? 0}~${rel.cap ?? 100}</code>（${rel.locked || rel.disabled ? '当前被剧情锁死' : '正常可调'}）；勾选「强破剧情上限」可直接改 <code>0~100</code> 与满级 <code>Lv.4</code>（实验性）`, `Normal range <code>${rel.lowerCap ?? 0}–${rel.cap ?? 100}</code> (${rel.locked || rel.disabled ? 'story-locked' : 'unlocked'}). Check “Override Cap” to set <code>0–100</code> and <code>Lv.4</code> (experimental).`)}</span>
+    </div>
+    <div class="controls" style="flex-direction:column;align-items:flex-end;gap:4px;">
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span class="hint">${t("好感", "Val")}</span>
+        <input id="relValue" type="number" class="small-input" min="0" max="100" value="${rel.value ?? 50}" />
+        <span class="hint">${t("阶段", "Lv")}</span>
+        <input id="relLevel" type="number" class="small-input" min="0" max="4" value="${rel.level ?? 2}" />
+        <button type="button" class="mini" id="btnRelMax">${t("拉满100/Lv4", "Max 100/Lv4")}</button>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <label class="chk"><input type="checkbox" id="chkRelForce" /> ${t(`破锁到当前上限 (${rel.cap ?? 100})`, `Unlock to cap (${rel.cap ?? 100})`)}</label>
+        <label class="chk"><input type="checkbox" id="chkRelOverride" /> ${t("强破剧情上限 (0~100 / Lv)", "Override Cap (0–100 / Lv)")}</label>
+      </div>
+    </div>
+  `;
+  document.getElementById("btnRelMax").addEventListener("click", () => {
+    document.getElementById("relValue").value = "100";
+    document.getElementById("relLevel").value = "4";
+    document.getElementById("chkRelOverride").checked = true;
+  });
+
+  document.getElementById("worldHealth").value = Math.round(d.world.health || 100);
+  document.getElementById("worldHour").value = d.world.clock ? d.world.clock.hour : 12;
+  document.getElementById("worldMin").value = d.world.clock ? d.world.clock.minute : 0;
+  document.getElementById("chkEditTime").checked = false;
+}
+
+function renderAmmoAndFog(d) {
+  const ammoBox = document.getElementById("ammoSection");
+  const chars = d.ammo.characters || [];
+  let html = `<div class="hint" style="margin-bottom:8px;">${t("仅补充角色尚未拥有的弹药行（含对应物品槽注册 <code>(row &lt;&lt; 4)|1</code>）。已有弹药保持不变。", "Adds only missing ammo rows (with item-slot link <code>(row &lt;&lt; 4)|1</code>). Existing ammo stacks stay untouched.")}</div>`;
+  for (const c of chars) {
+    const stdMissing = (c.missing || []).filter(m => !m.special && !m.nonLethal);
+    const spcMissing = (c.missing || []).filter(m => m.special);
+    html += `
+      <div class="row">
+        <div class="row-label">
+          <strong>${t(`${c.name} 缺失弹药`, `${c.name} Missing Ammo`)}</strong>
+          <span class="hint">${t(`常规缺失 <code>${stdMissing.length}</code> 种 · 特殊重武器缺失 <code>${spcMissing.length}</code> 种（可用物品栏空位：${c.itemsFree}）`, `Standard missing: <code>${stdMissing.length}</code> · Special/heavy missing: <code>${spcMissing.length}</code> (free inventory slots: ${c.itemsFree})`)}</span>
+        </div>
+        <div class="controls">
+          <label class="chk">
+            <input type="checkbox" class="ammo-chk" data-who="${c.key}" ${stdMissing.length === 0 && spcMissing.length === 0 ? 'disabled' : ''} />
+            ${t("一键补满常规缺失弹药", "Fill Missing Ammo")}
+          </label>
+        </div>
+      </div>`;
+  }
+  html += `
+    <div class="row">
+      <div class="row-label">
+        <strong>${t("包含特殊武器弹药（RPG / 榴弹 / 鱼叉 / 信号枪 / 电击）", "Include Special Ammo (RPG / GL / Harpoon / Flare / Taser)")}</strong>
+        <span class="hint">${t("实验性功能：会额外添加重武器弹药行", "Experimental: also adds heavy/special ammo rows")}</span>
+      </div>
+      <div class="controls">
+        <label class="chk"><input type="checkbox" id="chkAmmoSpecial" /> ${t("同时补特殊弹药", "Include Special")}</label>
+      </div>
+    </div>`;
+  ammoBox.innerHTML = html;
+
+  const fog = d.fog || {};
+  const fogBox = document.getElementById("fogSection");
+  fogBox.innerHTML = `
+    <div class="row">
+      <div class="row-label">
+        <strong>${t("当前地图迷雾探索进度", "Current Map Fog Progress")}</strong>
+        <span class="hint">
+          ${t(
+            `已揭开区块：<code>${fog.regions} / ${fog.known}</code>（剩余 <code>${fog.missing}</code> 个未探索）· 命名地区已踩点标记（奖杯条件）：<code>${fog.visited} / ${fog.knownNamed}</code>`,
+            `Revealed cells: <code>${fog.regions} / ${fog.known}</code> (<code>${fog.missing}</code> remaining) · Named regions visited (trophy): <code>${fog.visited} / ${fog.knownNamed}</code>`
+          )}
+        </span>
+      </div>
+      <div class="controls" style="flex-direction:column;align-items:flex-end;">
+        <label class="chk"><input type="checkbox" id="chkFogReveal" ${fog.missing === 0 && fog.visitedMissing === 0 ? 'disabled' : ''} /> ${t("清除全图战争迷雾", "Clear Fog of War")}</label>
+        <label class="chk" title="${t("推荐保留 1 个未探索地区以便进游戏后踏入触发全图成就", "Keep 1 unvisited region so stepping in pops the exploration trophy")}">
+          <input type="checkbox" id="chkFogLeaveOne" ${fog.leaveDefault ? 'checked' : 'disabled'} />
+          ${t(`保留 1 个区域 (${fog.leaveDefault || '无'})`, `Leave 1 region (${fog.leaveDefault || 'none'})`)}
+        </label>
+      </div>
+    </div>`;
+}
+
+function renderGuideTelemetry(d) {
+  const h = d.hidden || {};
+  const bases = h.statBases || {};
+  document.getElementById("hiddenLiveBox").innerHTML =
+    `${t("当前存档实时镜像索引：", "Live mirror indices: ")}<code>cash=${bases.cash}</code>, <code>checking=${bases.checking}</code>, <code>combined=${bases.combined}</code>, <code>savings=${bases.savings}</code>, <code>stash=${h.statStashBase}</code> · ` +
+    `${t("Stats 随身现金镜像：", "Stats cash mirror: ")}<code>[${(h.statCash || []).join(", ")}]</code>`;
+
+  const tbody = document.querySelector("#hiddenStatsTable tbody");
+  tbody.innerHTML = "";
+  for (const st of (h.statsLive || [])) {
+    const fmt = v => {
+      if (v === undefined || v === null) return "-";
+      if (st.unit === "percent") return Number(v).toFixed(2) + "%";
+      if (st.unit === "money") return "$" + Number(v).toLocaleString();
+      return String(v);
+    };
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escHtml((LANG === "en" && st.enLabel) ? st.enLabel : st.label)}</td>
+      <td class="mono">${fmt(st.total)}</td>
+      <td class="mono">${fmt(st.lucia)}</td>
+      <td class="mono">${fmt(st.jason)}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+const WEAPON_SEL = {
+  slotDir: null,
+  subTab: "base",
+  cat: "all",
+  search: "",
+  onlyUnowned: false,
+  onlyShopLocked: false,
+  baseIds: new Set(),
+  variantIds: new Set(),
+  standoutIds: new Set(),
+  shopIds: new Set(),
+  unlockAllShop: false,
+  unlockRangeRewards: false,
+};
+
+function _wpnBadgeUpdate() {
+  const b = document.getElementById("wpnSelBadge");
+  if (!b) return;
+  const parts = [];
+  if (WEAPON_SEL.baseIds.size) parts.push(t(`基础/重型 ${WEAPON_SEL.baseIds.size}`, `Base ${WEAPON_SEL.baseIds.size}`));
+  if (WEAPON_SEL.standoutIds.size) parts.push(t(`传奇/奖励 ${WEAPON_SEL.standoutIds.size}`, `Standout ${WEAPON_SEL.standoutIds.size}`));
+  if (WEAPON_SEL.variantIds.size) parts.push(t(`限定变体 ${WEAPON_SEL.variantIds.size}`, `Variant ${WEAPON_SEL.variantIds.size}`));
+  if (WEAPON_SEL.shopIds.size) parts.push(t(`商店旗标 ${WEAPON_SEL.shopIds.size}`, `Shop ${WEAPON_SEL.shopIds.size}`));
+  if (WEAPON_SEL.unlockAllShop) parts.push(t("全部锁定商店", "All Shop Locks"));
+  if (WEAPON_SEL.unlockRangeRewards) parts.push(t("靶场金牌+金镀层", "Range Golds+Rewards"));
+  b.textContent = parts.length ? t(`已选：${parts.join(" · ")}`, `Selected: ${parts.join(" · ")}`) : t("未勾选任何项", "Nothing selected");
+  b.className = "pill " + (parts.length ? "ok" : "");
+}
+
+function renderWeapons(d) {
+  const w = d.weapons;
+  if (!w) return;
+  if (WEAPON_SEL.slotDir !== d.meta.slotDir) {
+    WEAPON_SEL.slotDir = d.meta.slotDir;
+    WEAPON_SEL.baseIds.clear();
+    WEAPON_SEL.variantIds.clear();
+    WEAPON_SEL.standoutIds.clear();
+    WEAPON_SEL.shopIds.clear();
+    WEAPON_SEL.unlockAllShop = false;
+    WEAPON_SEL.unlockRangeRewards = false;
+  }
+
+  const lockedCount =
+    (w.baseWeapons || []).filter(x => x.shopLocked).length +
+    (w.shopOnlyLocked || []).length;
+  const btnShopAll = document.getElementById("btnWpnUnlockAllShop");
+  if (btnShopAll) {
+    btnShopAll.textContent = WEAPON_SEL.unlockAllShop
+      ? t(`✅ 已勾选解锁全部锁定商店标记 (${lockedCount} 项)`, `✅ All Shop Locks Queued (${lockedCount})`)
+      : t(`🔓 一键解锁全部商店锁定武器 (${lockedCount} 项)`, `🔓 Unlock All Shop-Locked Guns (${lockedCount})`);
+  }
+  const rr = w.rangeRewards || {};
+  const btnRange = document.getElementById("btnWpnRangeGold");
+  if (btnRange) {
+    btnRange.textContent = WEAPON_SEL.unlockRangeRewards
+      ? t(`✅ 已勾选靶场42金 + 金镀层/专属枪`, `✅ 42 Range Golds + Rewards Queued`)
+      : t(`✨ 靶场42金 + 金色镀层/专属枪 (${rr.given || 0}/${rr.total || 12})`, `✨ 42 Range Golds + Gold Plating/Rewards (${rr.given || 0}/${rr.total || 12})`);
+  }
+  const hr = document.getElementById("wpnHeadroomInfo");
+  if (hr && w.itemsFree) {
+    hr.textContent = t(
+      `物品栏剩余容量：露西娅 ${w.itemsFree.lucia ?? "-"} · 杰森 ${w.itemsFree.jason ?? "-"}`,
+      `Free item slots: Lucia ${w.itemsFree.lucia ?? "-"} · Jason ${w.itemsFree.jason ?? "-"}`
+    );
+  }
+
+  document.querySelectorAll("#wpnSubTabs .subtab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.wtab === WEAPON_SEL.subTab);
+  });
+  const filterWrap = document.getElementById("wpnFilterWrap");
+  if (filterWrap) filterWrap.classList.toggle("hidden", WEAPON_SEL.subTab === "rewards");
+  const lblUnown = document.getElementById("lblWpnOnlyUnowned");
+  const lblLock = document.getElementById("lblWpnOnlyShopLocked");
+  if (lblUnown) lblUnown.classList.toggle("hidden", WEAPON_SEL.subTab === "rewards");
+  if (lblLock) lblLock.classList.toggle("hidden", WEAPON_SEL.subTab !== "base");
+
+  // Category chips
+  const chipBar = document.getElementById("wpnCatChips");
+  if (chipBar) {
+    const cats = [{ key: "all", label: "全部", enLabel: "All" }, ...(w.categories || [])];
+    chipBar.innerHTML = cats.map(c =>
+      `<button type="button" class="chip-btn ${WEAPON_SEL.cat === c.key ? "active" : ""}" data-cat="${c.key}">${escHtml((LANG === "en" && c.enLabel) ? c.enLabel : c.label)}</button>`
+    ).join("");
+    chipBar.querySelectorAll(".chip-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        WEAPON_SEL.cat = btn.dataset.cat;
+        renderWeapons(w ? STATE.current : null);
+      });
+    });
+  }
+  renderWeaponsList(w);
+  _wpnBadgeUpdate();
+}
+
+function _wpnMatch(text, cat) {
+  if (WEAPON_SEL.cat !== "all" && cat !== WEAPON_SEL.cat) return false;
+  const q = WEAPON_SEL.search.trim().toLowerCase();
+  if (!q) return true;
+  return text.toLowerCase().includes(q);
+}
+
+function renderWeaponsList(w) {
+  const box = document.getElementById("wpnListBox");
+  if (!box || !w) return;
+  const esc = escHtml;
+  const wName = x => (LANG === "en" ? (x.enLabel || x.label) : x.label);
+  const wType = x => (LANG === "en" ? (x.enTypeLabel || x.type) : x.typeLabel);
+
+  if (WEAPON_SEL.subTab === "base") {
+    const rows = (w.baseWeapons || []).filter(x => {
+      if (!_wpnMatch(`${x.label} ${x.enLabel} ${x.id} ${x.typeLabel} ${x.enTypeLabel || ""}`, x.type)) return false;
+      if (WEAPON_SEL.onlyUnowned && x.luciaOwned && x.jasonOwned) return false;
+      if (WEAPON_SEL.onlyShopLocked && !x.shopLocked) return false;
+      return true;
+    });
+    if (!rows.length) {
+      box.innerHTML = `<div class="hint">${t("当前筛选条件下没有匹配武器。", "No matching weapons for the current filter.")}</div>`;
+      return;
+    }
+    box.innerHTML = rows.map(x => {
+      const lPill = x.luciaOwned ? `<span class="pill ok">${t("L已有", "L: Owned")}</span>` : `<span class="pill">${t("L未有", "L: Missing")}</span>`;
+      const jPill = x.jasonOwned ? `<span class="pill ok">${t("J已有", "J: Owned")}</span>` : `<span class="pill">${t("J未有", "J: Missing")}</span>`;
+      const sPill = !x.shopKnown
+        ? `<span class="pill">${t("商店未列", "Not in shop")}</span>`
+        : x.shopLocked
+          ? `<span class="pill warn">${t(`商店锁定(${x.shopState})`, `Shop locked (${x.shopState})`)}</span>`
+          : `<span class="pill ok">${t(`商店已解(${x.shopState})`, `Shop open (${x.shopState})`)}</span>`;
+      const expPill = x.experimental ? `<span class="pill warn">${t("实验", "Exp")}</span>` : "";
+      const addDis = (x.luciaOwned && x.jasonOwned) ? "disabled" : "";
+      const shopDis = (!x.shopLocked || WEAPON_SEL.unlockAllShop) ? "disabled" : "";
+      return `
+        <div class="wpn-row">
+          <div class="wpn-info">
+            <div class="wpn-title"><span>${esc(wName(x))}</span><span class="pill">${esc(wType(x))}</span>${expPill}${sPill}</div>
+            <div class="wpn-sub">${LANG === "en" ? "" : esc(x.enLabel) + " · "}<code>0x${x.id}</code> · ${lPill} ${jPill}</div>
+          </div>
+          <div class="wpn-actions">
+            <label class="chk"><input type="checkbox" class="wpn-base-chk" data-id="${x.id}" ${WEAPON_SEL.baseIds.has(x.id) ? "checked" : ""} ${addDis} /> ${t("发放", "Grant")}</label>
+            <label class="chk"><input type="checkbox" class="wpn-shop-chk" data-id="${x.id}" ${(WEAPON_SEL.shopIds.has(x.id) || (WEAPON_SEL.unlockAllShop && x.shopLocked)) ? "checked" : ""} ${shopDis} /> ${t("解锁商店", "Shop Unlock")}</label>
+          </div>
+        </div>`;
+    }).join("");
+    box.querySelectorAll(".wpn-base-chk").forEach(chk => {
+      chk.addEventListener("change", () => {
+        if (chk.checked) WEAPON_SEL.baseIds.add(chk.dataset.id);
+        else WEAPON_SEL.baseIds.delete(chk.dataset.id);
+        _wpnBadgeUpdate();
+      });
+    });
+    box.querySelectorAll(".wpn-shop-chk").forEach(chk => {
+      chk.addEventListener("change", () => {
+        if (chk.checked) WEAPON_SEL.shopIds.add(chk.dataset.id);
+        else WEAPON_SEL.shopIds.delete(chk.dataset.id);
+        _wpnBadgeUpdate();
+      });
+    });
+    return;
+  }
+
+  if (WEAPON_SEL.subTab === "standouts") {
+    const rows = (w.standouts || []).filter(x => {
+      if (!_wpnMatch(`${x.label} ${x.enLabel} ${x.gunLabel} ${x.id} ${x.typeLabel} ${x.enTypeLabel || ""}`, x.type)) return false;
+      if (WEAPON_SEL.onlyUnowned && x.state === "owned") return false;
+      return true;
+    });
+    if (!rows.length) {
+      box.innerHTML = `<div class="hint">${t("当前筛选条件下没有匹配传奇/奖励武器。", "No matching standout/reward weapons.")}</div>`;
+      return;
+    }
+    box.innerHTML = rows.map(x => {
+      const tag = x.story ? `<span class="pill ok">${t("剧情", "Story")}</span>` : x.edition ? `<span class="pill warn">${t("版本/Ex-con", "Edition/Ex-con")}</span>` : `<span class="pill">${t("奖励", "Reward")}</span>`;
+      const stPill = x.state === "owned" ? `<span class="pill ok">${t("双人已有", "Both owned")}</span>`
+        : x.state === "needs_gun" ? `<span class="pill warn">${t("自动补基础枪", "Auto-adds base gun")}</span>`
+        : `<span class="pill">${t("可解锁", "Available")}</span>`;
+      return `
+        <div class="wpn-row">
+          <div class="wpn-info">
+            <div class="wpn-title"><span>${esc(wName(x))}</span><span class="pill">${esc(wType(x))}</span>${tag}${stPill}</div>
+            <div class="wpn-sub">${t("基础枪：", "Base: ")}${esc(x.gunLabel || x.gun)} · ${LANG === "en" ? "" : esc(x.enLabel) + " · "}<code>0x${x.id}</code></div>
+          </div>
+          <div class="wpn-actions">
+            <label class="chk"><input type="checkbox" class="wpn-standout-chk" data-id="${x.id}" ${WEAPON_SEL.standoutIds.has(x.id) ? "checked" : ""} ${x.state === "owned" ? "disabled" : ""} /> ${t("解锁", "Unlock")}</label>
+          </div>
+        </div>`;
+    }).join("");
+    box.querySelectorAll(".wpn-standout-chk").forEach(chk => {
+      chk.addEventListener("change", () => {
+        if (chk.checked) WEAPON_SEL.standoutIds.add(chk.dataset.id);
+        else WEAPON_SEL.standoutIds.delete(chk.dataset.id);
+        _wpnBadgeUpdate();
+      });
+    });
+    return;
+  }
+
+  if (WEAPON_SEL.subTab === "variants") {
+    const rows = (w.variants || []).filter(x => {
+      if (!_wpnMatch(`${x.label} ${x.enLabel} ${x.gunLabel} ${x.id} ${x.typeLabel} ${x.enTypeLabel || ""}`, x.type)) return false;
+      return true;
+    });
+    if (!rows.length) {
+      box.innerHTML = `<div class="hint">${t("当前筛选条件下没有匹配限定变体。", "No matching variants.")}</div>`;
+      return;
+    }
+    box.innerHTML = rows.map(x => {
+      const tag = x.story ? `<span class="pill ok">${t("剧情限定", "Story")}</span>` : x.edition ? `<span class="pill warn">${t("版本限定", "Edition")}</span>` : `<span class="pill">${t("角色/商店", "Char/Shop")}</span>`;
+      const gunSt = (x.hasGunLucia && x.hasGunJason) ? `<span class="pill ok">${t("基础枪齐全", "Base guns OK")}</span>` : `<span class="pill warn">${t("缺基础枪将自动补", "Auto-adds base gun")}</span>`;
+      const shopTag = x.shopState === 0 ? `<span class="pill warn">${t("商店锁定(0)", "Shop locked (0)")}</span>` : (x.shopState !== null ? `<span class="pill">${t(`商店(${x.shopState})`, `Shop (${x.shopState})`)}</span>` : "");
+      return `
+        <div class="wpn-row">
+          <div class="wpn-info">
+            <div class="wpn-title"><span>${esc(wName(x))}</span><span class="pill">${esc(wType(x))}</span>${tag}${gunSt}${shopTag}</div>
+            <div class="wpn-sub">${t("基础枪：", "Base: ")}${esc(x.gunLabel || x.gun)} · ${LANG === "en" ? "" : esc(x.enLabel) + " · "}<code>0x${x.id}</code></div>
+          </div>
+          <div class="wpn-actions">
+            <label class="chk"><input type="checkbox" class="wpn-var-chk" data-id="${x.id}" ${WEAPON_SEL.variantIds.has(x.id) ? "checked" : ""} /> ${t("解锁", "Unlock")}</label>
+          </div>
+        </div>`;
+    }).join("");
+    box.querySelectorAll(".wpn-var-chk").forEach(chk => {
+      chk.addEventListener("change", () => {
+        if (chk.checked) WEAPON_SEL.variantIds.add(chk.dataset.id);
+        else WEAPON_SEL.variantIds.delete(chk.dataset.id);
+        _wpnBadgeUpdate();
+      });
+    });
+    return;
+  }
+
+  // rewards & shopOnlyLocked
+  const rr = w.rangeRewards || {};
+  const rrRows = (rr.items || []).map(it => `
+    <div class="wpn-row">
+      <div class="wpn-info">
+        <div class="wpn-title"><span>${esc((LANG === "en" && it.enName) ? it.enName : it.name)}</span><span class="pill">${esc(it.kind)}</span>${it.given ? `<span class="pill ok">${t("已获得", "Owned")}</span>` : `<span class="pill warn">${t("未解锁", "Locked")}</span>`}</div>
+        <div class="wpn-sub">ID: <code>0x${it.id}</code></div>
+      </div>
+    </div>`).join("");
+  const sOnlyRows = (w.shopOnlyLocked || []).map(it => `
+    <div class="wpn-row">
+      <div class="wpn-info">
+        <div class="wpn-title"><span>${esc(wName(it))}</span><span class="pill">${esc(wType(it))}</span><span class="pill warn">${t(`商店锁定(${it.shopState})`, `Shop locked (${it.shopState})`)}</span></div>
+        <div class="wpn-sub">${LANG === "en" ? "" : esc(it.enLabel) + " · "}<code>0x${it.id}</code>${t("（无独立配方，仅解锁商店旗标）", " (shop flag only)")}</div>
+      </div>
+      <div class="wpn-actions">
+        <label class="chk"><input type="checkbox" class="wpn-shop-chk" data-id="${it.id}" ${(WEAPON_SEL.shopIds.has(it.id) || WEAPON_SEL.unlockAllShop) ? "checked" : ""} ${WEAPON_SEL.unlockAllShop ? "disabled" : ""} /> ${t("解锁商店", "Shop Unlock")}</label>
+      </div>
+    </div>`).join("");
+  box.innerHTML = `
+    <div class="row" style="margin-bottom:8px;">
+      <div class="row-label">
+        <strong>${t("靶场 42 金牌 + 12 项奖励（含 Gold Plating 金色镀层 / 专属枪）", "42 Shooting Range Golds + 12 Rewards (incl. Gold Plating)")}</strong>
+        <span class="hint">${t(
+          `当前靶场金牌：<code>${rr.gold || 0}/${rr.courses || 42}</code> · 已获得奖励：<code>${rr.given || 0}/${rr.total || 12}</code>（勾选后会在武器坊开放金色/不锈钢/青铜镀层与专属枪）`,
+          `Range golds: <code>${rr.gold || 0}/${rr.courses || 42}</code> · Rewards owned: <code>${rr.given || 0}/${rr.total || 12}</code> (unlocks Gold / Stainless / Bronze plating & range guns)`
+        )}</span>
+      </div>
+      <div class="controls">
+        <label class="chk"><input type="checkbox" id="chkWpnRangeRewardsInner" ${WEAPON_SEL.unlockRangeRewards ? "checked" : ""} /> ${t("一键解锁（含自动补齐42金）", "Unlock All (incl. 42 Golds)")}</label>
+      </div>
+    </div>
+    <div class="hint" style="margin:6px 0 4px;"><strong>${t("靶场奖励明细：", "Range Rewards:")}</strong></div>
+    ${rrRows}
+    <div class="hint" style="margin:12px 0 4px;"><strong>${t(`仅商店旗标锁定的其他武器（${(w.shopOnlyLocked || []).length} 项）：`, `Other Shop-Flag-Only Locked Guns (${(w.shopOnlyLocked || []).length}):`)}</strong></div>
+    ${sOnlyRows || `<div class="hint">${t("当前没有额外锁定的商店武器。", "No additional shop-only locked guns.")}</div>`}
+  `;
+  const innerChk = document.getElementById("chkWpnRangeRewardsInner");
+  if (innerChk) {
+    innerChk.addEventListener("change", () => {
+      WEAPON_SEL.unlockRangeRewards = innerChk.checked;
+      renderWeapons(STATE.current);
+    });
+  }
+  box.querySelectorAll(".wpn-shop-chk").forEach(chk => {
+    chk.addEventListener("change", () => {
+      if (chk.checked) WEAPON_SEL.shopIds.add(chk.dataset.id);
+      else WEAPON_SEL.shopIds.delete(chk.dataset.id);
+      _wpnBadgeUpdate();
+    });
+  });
+}
+
+function renderPerfect(d) {
+  const hp = d.heistPrep || {};
+  const rawHp = hp.raw || {};
+  const bank = (rawHp.heists || []).find(h => h.key === "bank");
+  const airport = (rawHp.heists || []).find(h => h.key === "airport");
+  const pill = document.getElementById("heistStatusPill");
+  const hBox = document.getElementById("heistPrepBox");
+  const missingMonty = hp.missingMonty || [];
+  const towersCnt = rawHp.towers ? rawHp.towers.count : 0;
+  const towersOf = rawHp.towers ? rawHp.towers.of : 3;
+  const end = d.endings || {};
+  const fin = end.finale || {};
+  const ch3 = end.ch3 || {};
+  const ch4 = end.ch4 || {};
+  const stateMap = LANG === "en"
+    ? { not_started: "Not started", started: "Started", active: "Active", done: "Completed" }
+    : { not_started: "未开始", started: "已开始", active: "进行中", done: "已完成" };
+
+  // Finale good-ending hard metrics card
+  const ePill = document.getElementById("endingMetricsPill");
+  const eBox = document.getElementById("endingMetricsBox");
+  if (ePill && eBox) {
+    ePill.textContent = fin.allMetricsOk
+      ? t("数值门槛已全部达标 ✅", "All Hard Checks Passed ✅")
+      : (fin.irredeemableRisk ? t("警告：已进不可救药 ⚠️", "Warning: Irredeemable ⚠️") : t("仍有未达标项", "Action Needed"));
+    ePill.className = "pill " + (fin.allMetricsOk ? "ok" : (fin.irredeemableRisk ? "err" : "warn"));
+    eBox.innerHTML = `
+      <div class="row">
+        <div class="row-label">
+          <strong>${t("家庭储蓄（Family Savings ≥ $2,000,000）", "Family Savings (≥ $2,000,000)")}</strong>
+          <span class="hint">${t(`当前：<code>$${Number(fin.savings || 0).toLocaleString()}</code>（安全上限：<code>$${Number(fin.savingsMax || 2000000).toLocaleString()}</code>，好结局必备）`, `Current: <code>$${Number(fin.savings || 0).toLocaleString()}</code> (safe cap: <code>$${Number(fin.savingsMax || 2000000).toLocaleString()}</code>, required for best ending)`)}</span>
+        </div>
+        <div class="controls"><span class="pill ${fin.savingsOk ? "ok" : "warn"}">${fin.savingsOk ? t("已达标 ✅", "OK ✅") : t("需补足", "Low")}</span></div>
+      </div>
+      <div class="row">
+        <div class="row-label">
+          <strong>${t("杰森与露西娅关系（Lv.3～4 / Hot Together）", "Lucia & Jason Relationship (Lv.3–4 / Hot Together)")}</strong>
+          <span class="hint">${t(`当前：<code>${fin.relValue ?? 0}/100</code> · 等级 <code>Lv.${fin.relLevel ?? 0}</code>`, `Current: <code>${fin.relValue ?? 0}/100</code> · <code>Lv.${fin.relLevel ?? 0}</code>`)}</span>
+        </div>
+        <div class="controls"><span class="pill ${fin.relOk ? "ok" : "warn"}">${fin.relOk ? t("已达标 ✅", "OK ✅") : t("需拉满", "Low")}</span></div>
+      </div>
+      <div class="row">
+        <div class="row-label">
+          <strong>${t("犯罪侧写（Professional +4.0 & 隐藏怨气清零）", "Criminal Profile (Professional +4.0 & Neg Events = 0)")}</strong>
+          <span class="hint">${t(
+            `露西娅：<code>${fin.luciaProfile ?? 0} (怨气 ${fin.negLucia ?? 0})</code> · 杰森：<code>${fin.jasonProfile ?? 0} (怨气 ${fin.negJason ?? 0})</code>${fin.irredeemableRisk ? " · <b>注意：不可救药状态无解</b>" : ""}`,
+            `Lucia: <code>${fin.luciaProfile ?? 0} (neg ${fin.negLucia ?? 0})</code> · Jason: <code>${fin.jasonProfile ?? 0} (neg ${fin.negJason ?? 0})</code>${fin.irredeemableRisk ? " · <b>Note: Irredeemable cannot be reliably undone</b>" : ""}`
+          )}</span>
+        </div>
+        <div class="controls"><span class="pill ${fin.profOk ? "ok" : (fin.irredeemableRisk ? "err" : "warn")}">${fin.profOk ? t("已达标 ✅", "OK ✅") : t("需洗白", "Needs Wash")}</span></div>
+      </div>
+    `;
+  }
+
+  // Chapter 1-5 good-ending checklist cards
+  const chPill = document.getElementById("chapterPill");
+  const chBox = document.getElementById("chapterGuideBox");
+  if (chPill && chBox) {
+    const chArr = end.chapter;
+    chPill.textContent = chArr
+      ? t(`识别章节：第 ${chArr[0]} 章（已完成至第 ${chArr[1]} 章）`, `Detected: Chapter ${chArr[0]} (Cleared through Ch.${chArr[1]})`)
+      : t("章节未识别", "Chapter Unknown");
+    const raul = ch4.raulFix;
+    const raulText = !raul ? t("未读取", "Not read")
+      : raul.state === "stuck" ? t("⚠️ 检测到卡死，可勾选下方修复！", "⚠️ Softlock detected — check below to fix!")
+      : raul.state === "armed" ? t("已重新激活（进游戏切露西娅走2-3分钟）", "Re-armed (switch to Lucia for 2–3 min in-game)")
+      : raul.state === "done" ? t("已完成（Making Gainz 已完成）", "Done (Making Gainz completed)")
+      : raul.state === "not_reached" ? t("尚未到达触发窗口", "Not yet reached")
+      : t("未见该软锁征兆（正常）", "No softlock signs (healthy)");
+    const ap = ch4.airport;
+    const ch3Ok = ch3.hasSafeWordUnlocks && ch3.hasKalinga && towersCnt >= 3 && !missingMonty.length && hp.hasChargeA36;
+    chBox.innerHTML = `
+      <div class="ending-card">
+        <h4><span>${t("第 1～2 章 · 关系与底线", "Ch. 1–2 · Bond & Honor")}</span><span class="pill ok">${t("存档可改", "Editable")}</span></h4>
+        <p>${t("• 第 1 章修整房屋等选项会加好感，第 2 章避免滥杀平民累积 <code>numnegativetemperamentevents</code>。", "• Ch. 1 safehouse repairs boost bond; Ch. 2 avoid harming civilians to keep <code>numnegativetemperamentevents</code> low.")}</p>
+        <p>${t("• 若已跌分或好感不够，直接点上方「一键补齐终章数值门槛」拉回专业+4 与 Lv.4。", "• If dropped already, click “Auto-Fill Finale Requirements” above to restore Pro +4 &amp; Lv.4.")}</p>
+      </div>
+      <div class="ending-card">
+        <h4><span>${t("第 3 章 · 银行劫案前置", "Ch. 3 · Bank Heist Prep")}</span><span class="pill ${ch3Ok ? "ok" : "warn"}">${ch3Ok ? t("齐全", "Ready") : t("可修复", "Fixable")}</span></h4>
+        <p>• <code>Safe Word</code> ${t("筹备解锁：", "unlocks: ")}<b>${ch3.hasSafeWordUnlocks ? t("已具备 ✅", "Present ✅") : t("缺失", "Missing")}</b> · ${t("吉尔卡林加 .50：", "Gil's Kalinga .50: ")}<b>${ch3.hasKalinga ? t("已持有 ✅", "Owned ✅") : t("未获取", "Missing")}</b></p>
+        <p>${t("• 蒙蒂情报/信号塔/<code>a36b473f</code> 详见下方「第三章银行劫案」修复卡。", "• Monty intel, cell towers &amp; <code>a36b473f</code> appear in the Ch. 3 Bank Heist card below.")}</p>
+      </div>
+      <div class="ending-card">
+        <h4><span>${t("第 4 章 · 机场劫案与软锁", "Ch. 4 · Airport Heist & Softlock")}</span><span class="pill ${raul && raul.canFix ? "warn" : "ok"}">${ap ? `${stateMap[ap.state] || ap.state} ${ap.unlocks}/${ap.unlocksKnown}` : t("只读", "Read-only")}</span></h4>
+        <p>• <code>VCIA Takedown</code> ${t("可错过武器 ", "missable gun ")}<b>Francisco's LMG 6</b>: <b>${ch4.hasFrancisco ? t("已拥有 ✅", "Owned ✅") : t("未获取（可去枪械页解锁）", "Missing (unlockable in Weapons tab)")}</b> <button type="button" class="mini" id="btnJumpFrancisco" style="padding:1px 6px;">${t("去解锁", "Jump")}</button></p>
+        <p>${t("• 劳尔不来电软锁检测：", "• Raul call softlock check: ")}${raulText}</p>
+        ${raul && raul.canFix ? `<label class="chk" style="margin-top:4px;"><input type="checkbox" id="chkStoryRaulFix" /> ${t("一键修复 Raul 不来电软锁（实验）", "Fix Raul call softlock (exp)")}</label>` : ""}
+      </div>
+      <div class="ending-card">
+        <h4><span>${t("第 5 章 · 终局必选分支", "Ch. 5 · Mandatory Finale Choices")}</span><span class="pill warn">${t("剧情手选", "Manual Choice")}</span></h4>
+        <p>${t("• <code>Protective Custody</code> 击败 Méndez 后：<b>开枪击毙 Méndez</b>（不要接受交易！）。", "• After defeating Méndez in <code>Protective Custody</code>: <b>Shoot Méndez</b> (reject the deal!).")}</p>
+        <p>${t("• 桥上路障（<code>The End of the Road</code>）：选 <b><code>Swim For It</code>（跳海游走）</b>，不要选 <code>No Surrender</code>（会双亡）。", "• At the bridge blockade (<code>The End of the Road</code>): choose <b><code>Swim For It</code></b>, never <code>No Surrender</code>.")}</p>
+        <p>${t("• 配合上方 3 项硬门槛达标，即可触发最佳结局 <b>Two Years Later / 家庭团聚</b>。", "• With all 3 hard checks above passed, this unlocks the best ending: <b>Two Years Later</b>.")}</p>
+      </div>
+    `;
+    document.getElementById("btnJumpFrancisco")?.addEventListener("click", () => {
+      WEAPON_SEL.subTab = "variants";
+      WEAPON_SEL.cat = "all";
+      WEAPON_SEL.search = "Francisco";
+      document.getElementById("wpnSearchInp").value = "Francisco";
+      switchTab("weapons");
+      renderWeapons(STATE.current);
+    });
+  }
+
+  if (!bank) {
+    pill.textContent = t("未读取到劫案数据", "No Heist Data");
+    pill.className = "pill";
+    hBox.textContent = t("当前存档未包含 ScriptHeist 数据。", "No ScriptHeist data found in this save.");
+  } else {
+    pill.textContent = t(
+      `银行劫案：${stateMap[bank.state] || bank.state} (${bank.unlocks}/${bank.unlocksKnown})`,
+      `Bank Heist: ${stateMap[bank.state] || bank.state} (${bank.unlocks}/${bank.unlocksKnown})`
+    );
+    pill.className = "pill " + ((missingMonty.length || towersCnt < 3 || !hp.hasChargeA36) && bank.state === "active" ? "warn" : "ok");
+
+    hBox.innerHTML = `
+      <div class="row">
+        <div class="row-label">
+          <strong>${t("蒙蒂完整审讯情报（The Missing Link 3 项解锁）", "Full Monty Interrogation Intel (The Missing Link ×3)")}</strong>
+          <span class="hint">${t(`决定金库是否给满 <code>55 秒</code> 与劳尔保险箱台词。当前缺失：<code>${missingMonty.length ? missingMonty.join(", ") : "无（已齐全 ✅）"}</code>`, `Controls full <code>55s</code> vault timer &amp; Raul safe dialogue. Missing: <code>${missingMonty.length ? missingMonty.join(", ") : "None ✅"}</code>`)}</span>
+        </div>
+        <div class="controls">
+          <label class="chk"><input type="checkbox" id="chkHeistMonty" ${hp.canFixMonty ? "" : "disabled"} /> ${hp.canFixMonty ? t("补齐 3 项情报", "Patch 3 flags") : (missingMonty.length ? t("当前状态不可改", "Locked in state") : t("已齐全", "Complete"))}</label>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">
+          <strong>${t("基站塔破坏数量（Hidden Charges）", "Cell Towers Destroyed (Hidden Charges)")}</strong>
+          <span class="hint">${t(`当前：<code>${towersCnt} / ${towersOf}</code> 座（3 座拉满可最大化撤离总倒计时）`, `Current: <code>${towersCnt} / ${towersOf}</code> (3/3 maximizes escape countdown)`)}</span>
+        </div>
+        <div class="controls">
+          <label class="chk"><input type="checkbox" id="chkHeistTowers3" ${hp.canFixTowers ? "" : "disabled"} /> ${hp.canFixTowers ? t("补满至 3/3 座", "Raise to 3/3") : (towersCnt >= 3 ? t("已满 3/3", "Already 3/3") : t("当前不可改", "Unavailable"))}</label>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">
+          <strong>${t("Company Property 关键炸药标记（<code>a36b473f</code>）", "Company Property Charge Flag (<code>a36b473f</code>)")}</strong>
+          <span class="hint">${t(`社区实测 55 秒金库加成同样依赖此标记。当前状态：<code>${hp.hasChargeA36 ? "已具备 ✅" : "缺失 ⚠️"}</code>`, `Also required for the 55s vault bonus. Status: <code>${hp.hasChargeA36 ? "Present ✅" : "Missing ⚠️"}</code>`)}</span>
+        </div>
+        <div class="controls">
+          <label class="chk"><input type="checkbox" id="chkHeistCharge" ${hp.canFixCharge ? "" : "disabled"} /> ${hp.canFixCharge ? t("补齐该标记", "Patch flag") : (hp.hasChargeA36 ? t("已齐全", "Complete") : t("当前不可改", "Unavailable"))}</label>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:6px;">
+        ${t("机场劫案（第4章只读状态）：", "Airport Heist (Ch. 4 read-only): ")}<code>${airport ? `${stateMap[airport.state] || airport.state} · ${airport.unlocks}/${airport.unlocksKnown}` : t("无", "None")}</code>
+      </div>
+    `;
+  }
+
+  const actBox = document.getElementById("activitiesGoldBox");
+  const lines = d.activities || [];
+  if (!lines.length) {
+    actBox.textContent = t("当前存档未读取到活动金牌列表。", "No activity medal list found in this save.");
+    return;
+  }
+  actBox.innerHTML = "";
+  for (const ln of lines) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const confTag = ln.confidence === "verified" ? `<span class="pill ok">${t("已验证", "Verified")}</span>`
+      : ln.confidence === "tested" ? `<span class="pill ok">${t("已实测", "Tested")}</span>`
+      : ln.confidence === "inferred" ? `<span class="pill warn">${t("推断/实验", "Inferred")}</span>`
+      : `<span class="pill">${t("仅计数", "Counter only")}</span>`;
+    const isCounterOnly = ln.confidence === "counter_only";
+    row.innerHTML = `
+      <div class="row-label">
+        <strong>${escHtml((LANG === "en" && ln.enLabel) ? ln.enLabel : ln.label)} ${confTag}</strong>
+        <span class="hint">${t("当前进度：", "Progress: ")}<code>${ln.counter} / ${ln.of}</code> (${ln.percent}%)</span>
+      </div>
+      <div class="controls">
+        <label class="chk">
+          <input type="checkbox" class="act-gold-chk" data-key="${ln.key}" data-unverified="${ln.needsOk ? "1" : "0"}" ${isCounterOnly ? "disabled" : ""} />
+          ${ln.doneLine ? t("已满级", "Maxed") : (isCounterOnly ? t("暂不开放", "Read-only") : t("升至满级/金牌", "Max / Gold"))}
+        </label>
+      </div>
+    `;
+    actBox.appendChild(row);
+  }
+}
+
+function renderBackups(list) {
+  const sel = document.getElementById("backupSelect");
+  const btn = document.getElementById("btnRestore");
+  sel.innerHTML = "";
+  if (!list.length) {
+    sel.innerHTML = `<option value="">${t("暂无当前槽位备份", "No backups for this slot")}</option>`;
+    btn.disabled = true;
+    return;
+  }
+  for (const b of list) {
+    const opt = document.createElement("option");
+    opt.value = b.id;
+    opt.textContent = b.id;
+    sel.appendChild(opt);
+  }
+  btn.disabled = false;
+}
+
+function collectEdits() {
+  const d = STATE.current;
+  if (!d) return {};
+  const edits = {};
+
+  // 1. Money
+  const moneyChanges = [];
+  document.querySelectorAll("#moneyList .row").forEach(row => {
+    const oldVal = Number(row.dataset.old);
+    const valInp = row.querySelector(".money-val");
+    const newVal = Math.round(Number(valInp.value));
+    const stacksChk = row.querySelector(".money-stacks");
+    const stacks = !!(stacksChk && stacksChk.checked);
+    if (!Number.isNaN(newVal) && newVal !== oldVal) {
+      const entry = {
+        inv: Number(row.dataset.inv),
+        idx: Number(row.dataset.idx),
+        value: oldVal,
+        newValue: newVal
+      };
+      if (stacks) entry.stacks = true;
+      moneyChanges.push(entry);
+    }
+  });
+  if (moneyChanges.length) edits.money = moneyChanges;
+
+  // 2. World / Player / Levels / Growth / Fog
+  const worldEdit = {};
+  const healthVal = Math.round(Number(document.getElementById("worldHealth").value));
+  if (!Number.isNaN(healthVal) && healthVal !== Math.round(d.world.health || 100)) {
+    worldEdit.health = healthVal;
+  }
+  if (document.getElementById("chkEditTime").checked) {
+    worldEdit.time = {
+      hour: Number(document.getElementById("worldHour").value),
+      minute: Number(document.getElementById("worldMin").value)
+    };
+  }
+
+  const pChars = Object.fromEntries((d.player.characters || []).map(c => [c.key, c]));
+  const tNeg = (d.temperament || {}).numnegativetemperamentevents || {};
+  const tPos = (d.temperament || {}).numpositivetemperamentevents || {};
+  const statChanges = [];
+  const levelsEdit = {};
+  const growthEdit = {};
+  document.querySelectorAll(".char-card").forEach(card => {
+    const who = card.dataset.who;
+    const pc = pChars[who] || {};
+    const cEdit = {};
+    if (card.querySelector(".p-meter").checked) cEdit.meter = "full";
+    if (card.querySelector(".p-skills").checked) cEdit.skills = 99;
+    const scoreInp = card.querySelector(".p-profile-score");
+    if (scoreInp) {
+      const sv = Number(scoreInp.value);
+      const sOrig = Number(scoreInp.dataset.orig);
+      if (!Number.isNaN(sv) && Math.abs(sv - sOrig) > 1e-4) cEdit.profile = sv;
+    }
+    const lvlInp = card.querySelector(".p-profile-level");
+    if (lvlInp) {
+      const lv = Math.round(Number(lvlInp.value));
+      const lOrig = Number(lvlInp.dataset.orig);
+      if (!Number.isNaN(lv) && lv !== lOrig) cEdit.profileLevel = lv;
+    }
+    if (card.querySelector(".p-vest").checked && pc.vest) {
+      if (pc.vest.canWear) cEdit.wearVest = true;
+      else if (pc.vest.state === "can_add") cEdit.vest = true;
+    }
+    if (Object.keys(cEdit).length) worldEdit[who] = cEdit;
+
+    const negInp = card.querySelector(".p-neg-events");
+    if (negInp && !negInp.disabled && tNeg[who]) {
+      const nv = Math.round(Number(negInp.value));
+      const nOrig = Number(negInp.dataset.orig);
+      if (!Number.isNaN(nv) && nv !== nOrig) {
+        const r = tNeg[who];
+        statChanges.push({
+          group: r.group, row: r.row, base: r.base, qual: r.qual, owner: r.owner,
+          value: nOrig, newValue: nv, label: `numnegativetemperamentevents (${who})`
+        });
+      }
+    }
+    const posInp = card.querySelector(".p-pos-events");
+    if (posInp && !posInp.disabled && tPos[who]) {
+      const pv = Math.round(Number(posInp.value));
+      const pOrig = Number(posInp.dataset.orig);
+      if (!Number.isNaN(pv) && pv !== pOrig) {
+        const r = tPos[who];
+        statChanges.push({
+          group: r.group, row: r.row, base: r.base, qual: r.qual, owner: r.owner,
+          value: pOrig, newValue: pv, label: `numpositivetemperamentevents (${who})`
+        });
+      }
+    }
+
+    const lObj = {};
+    card.querySelectorAll(".lv-input").forEach(inp => {
+      const v = Number(inp.value);
+      const orig = Number(inp.dataset.orig);
+      if (!Number.isNaN(v) && v !== orig) lObj[inp.dataset.attr] = v;
+    });
+    if (Object.keys(lObj).length) levelsEdit[who] = lObj;
+
+    const gObj = {};
+    card.querySelectorAll(".gr-input").forEach(inp => {
+      const v = Number(inp.value);
+      const orig = Number(inp.dataset.orig);
+      if (!Number.isNaN(v) && v !== orig) gObj[inp.dataset.cap] = v;
+    });
+    if (Object.keys(gObj).length) growthEdit[who] = gObj;
+  });
+  if (Object.keys(levelsEdit).length) worldEdit.levels = levelsEdit;
+  if (Object.keys(growthEdit).length) worldEdit.growth = growthEdit;
+
+  const relOverride = document.getElementById("chkRelOverride");
+  const relForce = document.getElementById("chkRelForce");
+  const relInp = document.getElementById("relValue");
+  const relLvlInp = document.getElementById("relLevel");
+  const origRel = d.player.relationship || {};
+  if (relOverride && relOverride.checked) {
+    const rv = Math.max(0, Math.min(100, Math.round(Number(relInp.value))));
+    const rl = Math.max(0, Math.min(4, Math.round(Number(relLvlInp.value))));
+    if (rv !== origRel.value || rl !== origRel.level || rv > (origRel.cap ?? 100)) {
+      edits.relationshipOverride = { value: rv, level: rl };
+    }
+  } else if (relForce && relForce.checked) {
+    worldEdit.relationshipForce = true;
+  } else if (relInp) {
+    const rv = Number(relInp.value);
+    if (!Number.isNaN(rv) && rv !== origRel.value) {
+      if (rv > (origRel.cap ?? 100) || rv < (origRel.lowerCap ?? 0) || origRel.locked || origRel.disabled) {
+        edits.relationshipOverride = { value: rv, level: origRel.level };
+      } else {
+        worldEdit.relationship = rv;
+      }
+    }
+  }
+
+  const fogReveal = document.getElementById("chkFogReveal");
+  if (fogReveal && fogReveal.checked) {
+    const leaveChk = document.getElementById("chkFogLeaveOne");
+    if (leaveChk && leaveChk.checked && d.fog.leaveDefault) {
+      worldEdit.fog = { leave: d.fog.leaveDefault };
+    } else {
+      worldEdit.fog = "known";
+    }
+  }
+  if (Object.keys(worldEdit).length) edits.world = worldEdit;
+
+  // 3. Missing Ammo
+  const missingAmmo = {};
+  const incSpec = document.getElementById("chkAmmoSpecial")?.checked;
+  const ammoChars = Object.fromEntries((d.ammo.characters || []).map(c => [c.key, c]));
+  document.querySelectorAll(".ammo-chk").forEach(chk => {
+    if (!chk.checked) return;
+    const who = chk.dataset.who;
+    const c = ammoChars[who];
+    if (!c) return;
+    const ids = (c.missing || [])
+      .filter(m => !m.nonLethal && (incSpec || !m.special))
+      .map(m => m.id);
+    if (ids.length) missingAmmo[who] = ids;
+  });
+  if (Object.keys(missingAmmo).length) edits.missingAmmo = missingAmmo;
+
+  // 4. Heist Prep Fix (Chapter 3 bank heist) & Story Fixes (Chapter 4 Raul call)
+  const heistFix = {};
+  if (document.getElementById("chkHeistMonty")?.checked) heistFix.montyFull = true;
+  if (document.getElementById("chkHeistTowers3")?.checked) heistFix.towers3 = true;
+  if (document.getElementById("chkHeistCharge")?.checked) heistFix.chargeBonus = true;
+  if (Object.keys(heistFix).length) edits.heistFix = heistFix;
+
+  if (document.getElementById("chkStoryRaulFix")?.checked) {
+    edits.storyFixes = { raulCall: true };
+  }
+
+  // 5. Activities Gold Medals
+  const actLines = [];
+  let actIncUnverified = false;
+  document.querySelectorAll(".act-gold-chk").forEach(chk => {
+    if (!chk.checked) return;
+    actLines.push(chk.dataset.key);
+    if (chk.dataset.unverified === "1") actIncUnverified = true;
+  });
+  if (actLines.length) {
+    edits.activitiesGold = { lines: actLines, includeUnverified: actIncUnverified };
+  }
+
+  // 6. Weapons, Variants, Standouts, Range Gold Rewards & Shop Unlock
+  const hasWpn =
+    WEAPON_SEL.baseIds.size ||
+    WEAPON_SEL.variantIds.size ||
+    WEAPON_SEL.standoutIds.size ||
+    WEAPON_SEL.shopIds.size ||
+    WEAPON_SEL.unlockAllShop ||
+    WEAPON_SEL.unlockRangeRewards;
+  if (hasWpn) {
+    const targets = [];
+    if (document.getElementById("chkWpnTargetLucia")?.checked) targets.push("lucia");
+    if (document.getElementById("chkWpnTargetJason")?.checked) targets.push("jason");
+    edits.weaponsEdit = {
+      targets: targets.length ? targets : ["lucia", "jason"],
+      baseIds: Array.from(WEAPON_SEL.baseIds),
+      variantIds: Array.from(WEAPON_SEL.variantIds),
+      standoutIds: Array.from(WEAPON_SEL.standoutIds),
+      shopIds: Array.from(WEAPON_SEL.shopIds),
+      unlockAllShopLocked: WEAPON_SEL.unlockAllShop,
+      unlockRangeRewards: WEAPON_SEL.unlockRangeRewards,
+      fillAmmo: !!document.getElementById("chkWpnFillAmmo")?.checked,
+      alsoUnlockShop: !!document.getElementById("chkWpnAlsoShop")?.checked,
+    };
+  }
+
+  if (statChanges.length) edits.stats = statChanges;
+
+  return edits;
+}
+
+document.getElementById("btnGoodEndingFill")?.addEventListener("click", () => {
+  const d = STATE.current;
+  if (!d) return;
+  // Family savings -> $2,000,000
+  document.querySelectorAll("#moneyList .row").forEach(row => {
+    const inp = row.querySelector(".money-val");
+    if (inp && row.dataset.kind === "savings") {
+      const target = Math.min(2000000, Number(inp.dataset.max) || 2000000);
+      if (Number(inp.value) < target) inp.value = String(target);
+    }
+  });
+  // Relationship -> 100 / Lv.4
+  const relChk = document.getElementById("chkRelOverride");
+  const relInp = document.getElementById("relValue");
+  const relLvl = document.getElementById("relLevel");
+  if (relChk) relChk.checked = true;
+  if (relInp) relInp.value = "100";
+  if (relLvl) relLvl.value = "4";
+  // Profiles -> Professional +4.0 & negative events -> 0
+  document.querySelectorAll(".char-card").forEach(card => {
+    const ps = card.querySelector(".p-profile-score");
+    const pl = card.querySelector(".p-profile-level");
+    const neg = card.querySelector(".p-neg-events");
+    if (ps) ps.value = "4";
+    if (pl) pl.value = "0";
+    if (neg && !neg.disabled) neg.value = "0";
+  });
+  // Chapter 3 bank heist fixes if available
+  const m = document.getElementById("chkHeistMonty"); if (m && !m.disabled) m.checked = true;
+  const t = document.getElementById("chkHeistTowers3"); if (t && !t.disabled) t.checked = true;
+  const c = document.getElementById("chkHeistCharge"); if (c && !c.disabled) c.checked = true;
+  const rf = document.getElementById("chkStoryRaulFix"); if (rf && !rf.disabled) rf.checked = true;
+  setStatus(t("已预设终章好结局全部数值门槛（家庭储蓄 200W、好感 100/Lv.4、专业+4 & 怨气清零及可修前置），点顶部「保存到存档」写入！", "Finale best-ending checks preset ($2M savings, bond 100/Lv.4, Pro +4 & neg 0, plus available prep fixes). Click “Save Changes” to write!"), "ok");
+});
+
+document.querySelectorAll("#wpnSubTabs .subtab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    WEAPON_SEL.subTab = btn.dataset.wtab;
+    renderWeapons(STATE.current);
+  });
+});
+document.getElementById("wpnSearchInp")?.addEventListener("input", e => {
+  WEAPON_SEL.search = e.target.value || "";
+  if (STATE.current?.weapons) renderWeaponsList(STATE.current.weapons);
+});
+document.getElementById("chkWpnOnlyUnowned")?.addEventListener("change", e => {
+  WEAPON_SEL.onlyUnowned = e.target.checked;
+  if (STATE.current?.weapons) renderWeaponsList(STATE.current.weapons);
+});
+document.getElementById("chkWpnOnlyShopLocked")?.addEventListener("change", e => {
+  WEAPON_SEL.onlyShopLocked = e.target.checked;
+  if (STATE.current?.weapons) renderWeaponsList(STATE.current.weapons);
+});
+document.getElementById("btnWpnUnlockAllShop")?.addEventListener("click", () => {
+  WEAPON_SEL.unlockAllShop = !WEAPON_SEL.unlockAllShop;
+  if (STATE.current) renderWeapons(STATE.current);
+});
+document.getElementById("btnWpnRangeGold")?.addEventListener("click", () => {
+  WEAPON_SEL.unlockRangeRewards = !WEAPON_SEL.unlockRangeRewards;
+  if (STATE.current) renderWeapons(STATE.current);
+});
+document.getElementById("btnWpnClearAll")?.addEventListener("click", () => {
+  WEAPON_SEL.baseIds.clear();
+  WEAPON_SEL.variantIds.clear();
+  WEAPON_SEL.standoutIds.clear();
+  WEAPON_SEL.shopIds.clear();
+  WEAPON_SEL.unlockAllShop = false;
+  WEAPON_SEL.unlockRangeRewards = false;
+  if (STATE.current) renderWeapons(STATE.current);
+});
+document.getElementById("btnWpnSelectFiltered")?.addEventListener("click", () => {
+  const box = document.getElementById("wpnListBox");
+  if (!box) return;
+  box.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach(chk => {
+    if (!chk.checked) {
+      chk.checked = true;
+      chk.dispatchEvent(new Event("change"));
+    }
+  });
+});
+
+document.getElementById("btnActSelectVerified")?.addEventListener("click", () => {
+  document.querySelectorAll(".act-gold-chk").forEach(chk => {
+    if (!chk.disabled && chk.dataset.unverified === "0") chk.checked = true;
+  });
+  setStatus(t("已勾选所有已验证/实测活动金牌项（点顶部「保存修改」生效）", "Checked all verified/tested gold medal rows (click “Save Changes” to apply)"), "ok");
+});
+document.getElementById("btnActClear")?.addEventListener("click", () => {
+  document.querySelectorAll(".act-gold-chk").forEach(chk => { chk.checked = false; });
+});
+
+document.getElementById("btnMaxAllMoney").addEventListener("click", () => {
+  document.querySelectorAll("#moneyList .money-val").forEach(inp => {
+    const m = Number(inp.dataset.max);
+    if (!Number.isNaN(m) && Number(inp.value) < m) inp.value = m;
+  });
+  setStatus(t("已填入安全上限（点击顶部「保存修改」生效）", "Safe caps filled (click “Save Changes” to apply)"), "ok");
+});
+
+document.getElementById("btnWashProfiles").addEventListener("click", () => {
+  document.querySelectorAll(".char-card").forEach(card => {
+    card.querySelector(".p-profile-score").value = "4";
+    card.querySelector(".p-profile-level").value = "0";
+    const negInp = card.querySelector(".p-neg-events");
+    if (negInp && !negInp.disabled) negInp.value = "0";
+  });
+  setStatus(t("已预设双主角专业+4、崩溃点归0、负面事件清零（点击「保存修改」生效）", "Both profiles set to Pro +4, crash level 0, neg events 0 (click “Save Changes” to apply)"), "ok");
+});
+
+document.getElementById("btnMaxChars").addEventListener("click", () => {
+  document.querySelectorAll(".char-card").forEach(card => {
+    card.querySelectorAll(".lv-input").forEach(inp => {
+      if (inp.dataset.attr !== "weight") inp.value = inp.max;
+    });
+    card.querySelectorAll(".gr-input").forEach(inp => inp.value = inp.max);
+    card.querySelector(".p-meter").checked = true;
+    card.querySelector(".p-skills").checked = true;
+  });
+  setStatus(t("已勾选双主角最高安全体格/上限/技能（点击「保存修改」生效）", "Maxed safe physique/caps/meters/skills for both characters (click “Save Changes” to apply)"), "ok");
+});
+
+document.getElementById("btnLangToggle")?.addEventListener("click", () => {
+  setLang(LANG === "en" ? "zh" : "en");
+});
+document.getElementById("slotSelect").addEventListener("change", loadSelectedSlot);
+document.getElementById("btnRefresh").addEventListener("click", () => refreshSlots(true));
+document.getElementById("btnDir").addEventListener("click", async () => {
+  showError("");
+  setStatus(t("正在选择目录并自动检索关联存档...", "Selecting folder and scanning linked saves..."));
+  const res = await window.pywebview.api.pick_saves_dir();
+  if (res && !res.cancelled) {
+    await applySlotListResponse(res, false);
+  }
+});
+document.getElementById("btnAutoDetect").addEventListener("click", async () => {
+  showError("");
+  setStatus(t("正在自动搜寻所有常见启动器存档位置...", "Scanning known launcher save locations..."));
+  const res = await window.pywebview.api.auto_detect_saves(null);
+  await applySlotListResponse(res, false);
+});
+document.getElementById("discoveredSelect").addEventListener("change", async (e) => {
+  const path = e.target.value;
+  if (!path) return;
+  showError("");
+  const res = await window.pywebview.api.list_slots(path);
+  await applySlotListResponse(res, false);
+});
+
+document.getElementById("btnApply").addEventListener("click", async () => {
+  if (!STATE.current) return;
+  showError("");
+  const edits = collectEdits();
+  if (!Object.keys(edits).length) {
+    setStatus(t("没有检测到任何改动", "No changes detected"), "");
+    return;
+  }
+  const btn = document.getElementById("btnApply");
+  btn.disabled = true;
+  setStatus(t("正在备份原档、重算校验并写入...", "Backing up, re-signing checksums & writing..."));
+  try {
+    const res = await window.pywebview.api.apply_edits({
+      slotDir: STATE.current.meta.slotDir,
+      edits,
+      bumpTime: document.getElementById("chkBumpTime").checked,
+      hotSave: document.getElementById("chkHotSave").checked
+    });
+    if (!res.ok) {
+      showError(res.error || t("写入失败", "Write failed"));
+      setStatus(t("保存失败", "Save failed"), "err");
+      return;
+    }
+    if (res.noChange) {
+      setStatus(res.message || t("无实质改动", "No effective changes"), "");
+      return;
+    }
+    STATE.current = res.state;
+    setRunningBanner(res.gameRunning || STATE.gameRunning);
+    renderAll();
+    if (res.hotMode && res.newVersion !== res.prevVersion) {
+      const tip = res.gameRunning && res.gameRunning.length
+        ? t("｜回游戏 Esc → 载入游戏 → 选择此槽位立即生效！", " | In-game: Esc → Load Game → pick this slot!")
+        : "";
+      setStatus(
+        t(
+          `🔥 热改成功！已原子写入新版本 ${res.state.meta.slot}/${res.newVersion}（原 ${res.prevVersion} 已备份，改 ${(res.log || []).length} 项）${tip}`,
+          `🔥 Hot-Save OK! Committed ${res.state.meta.slot}/${res.newVersion} (${res.prevVersion} backed up, ${(res.log || []).length} changes)${tip}`
+        ),
+        "ok"
+      );
+    } else {
+      setStatus(t(`保存成功！已改 ${(res.log || []).length} 项（已自动备份并二次校验通过）`, `Saved ${(res.log || []).length} changes (backed up & verified)`), "ok");
+    }
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("btnRestore").addEventListener("click", async () => {
+  const backupId = document.getElementById("backupSelect").value;
+  if (!backupId || !STATE.current) return;
+  showError("");
+  setStatus(t("正在还原备份...", "Restoring backup..."));
+  const res = await window.pywebview.api.restore_backup(STATE.current.meta.slotDir, backupId);
+  if (!res.ok) { showError(res.error || t("还原失败", "Restore failed")); setStatus(t("还原失败", "Restore failed"), "err"); return; }
+  STATE.current = res.state;
+  renderAll();
+  const verNote = res.hotMode
+    ? t(` → 已热写入新版本 ${res.newVersion}（回游戏重新读档生效）`, ` → Hot-committed ${res.newVersion} (reload in-game)`)
+    : "";
+  setStatus(t(`已成功还原备份：${backupId}${verNote}`, `Restored backup: ${backupId}${verNote}`), "ok");
+});
+
+applyStaticI18n();
+window.addEventListener("pywebviewready", () => refreshSlots(false));
+
+// ---------------- Help Tooltip & Live Game/Version Watcher ----------------
+document.querySelectorAll(".help-dot").forEach(btn => {
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const target = document.getElementById(btn.dataset.helpTarget);
+    if (target) target.classList.toggle("hidden");
+  });
+});
+
+setInterval(async () => {
+  if (!window.pywebview?.api?.get_game_status) return;
+  try {
+    const slotDir = STATE.current?.meta?.slotDir || null;
+    const st = await window.pywebview.api.get_game_status(slotDir);
+    if (!st || !st.ok) return;
+    const prevRun = (STATE.gameRunning || []).join(",");
+    const newRun = (st.gameRunning || []).join(",");
+    if (prevRun !== newRun) setRunningBanner(st.gameRunning);
+    if (STATE.current && st.latestVersion && st.latestVersion !== STATE.current.meta.version) {
+      setStatus(
+        t(
+          `提示：磁盘存档已更新到 ${st.latestVersion}（当前显示 ${STATE.current.meta.version}），点右上角「刷新」加载最新进度`,
+          `Notice: save on disk updated to ${st.latestVersion} (showing ${STATE.current.meta.version}). Click “Refresh” to load.`
+        ),
+        "ok"
+      );
+    }
+  } catch (_) {}
+}, 3000);
+</script>
+</body>
+</html>
