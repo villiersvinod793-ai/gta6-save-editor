@@ -37,6 +37,7 @@ import garage  # noqa: E402
 import growth  # noqa: E402
 import guns  # noqa: E402
 import heistprep  # noqa: E402
+import itemcatalog  # noqa: E402
 import items  # noqa: E402
 import levels  # noqa: E402
 import money  # noqa: E402
@@ -1021,6 +1022,32 @@ def _weapon_zh_name(wid: str, fallback: str) -> str:
     return WEAPON_ZH_ALIASES.get(wid.lower(), fallback)
 
 
+_GUN_BASE_KITS: dict[int, list[int]] = {}
+for _it in itemcatalog.ITEMS:
+    if _it.get("k") == "weapon_kit" and _it.get("b"):
+        _kid = int(_it["id"], 16)
+        for _ghx in (_it.get("g") or []):
+            _gid_k = int(_ghx, 16)
+            _lst = _GUN_BASE_KITS.setdefault(_gid_k, [])
+            if _kid not in _lst:
+                _lst.append(_kid)
+
+
+def _shop_lock_info(gid: int, found_unlocks: dict[int, Any]) -> tuple[int | None, list[int], bool]:
+    """Return (gun_state, locked_base_kit_ids, is_shop_locked).
+    A gun is only truly purchasable when BOTH the gun ID and its default base kit(s) have flags & 14 == 14;
+    otherwise the shop displays the weapon as 'Sold Out'."""
+    st = found_unlocks.get(gid)
+    gun_state = int(st[2]) if st is not None else None
+    locked_kits = [
+        kid
+        for kid in _GUN_BASE_KITS.get(gid, [])
+        if kid in found_unlocks and (int(found_unlocks[kid][2]) & 14) != 14
+    ]
+    is_locked = (gun_state is not None and (gun_state & 14) != 14) or bool(locked_kits)
+    return gun_state, locked_kits, is_locked
+
+
 def _read_endings_summary(
     jsav: bytes,
     money_info: dict[str, Any],
@@ -1153,8 +1180,7 @@ def _read_weapons_summary(jsav: bytes) -> dict[str, Any]:
                 ent = base_map.get(wid)
                 if ent is None:
                     gid = int(wid, 16)
-                    st = found_unlocks.get(gid)
-                    shop_state = int(st[2]) if st is not None else None
+                    shop_state, locked_kits, is_shop_locked = _shop_lock_info(gid, found_unlocks)
                     tp = w.get("type") or (weapontypes.WEAPONS.get(gid, ("special", "", ""))[0])
                     ent = {
                         "id": wid,
@@ -1173,7 +1199,8 @@ def _read_weapons_summary(jsav: bytes) -> dict[str, Any]:
                         "ammo": w.get("ammo"),
                         "shopState": shop_state,
                         "shopKnown": shop_state is not None,
-                        "shopLocked": shop_state is not None and (shop_state & 14) != 14,
+                        "shopLocked": is_shop_locked,
+                        "shopBaseKitLocked": [f"{k:08x}" for k in locked_kits],
                     }
                     base_map[wid] = ent
                 if who == "lucia":
@@ -1189,15 +1216,14 @@ def _read_weapons_summary(jsav: bytes) -> dict[str, Any]:
 
     base_list = sorted(base_map.values(), key=lambda x: (x["type"], x["enLabel"].lower(), x["id"]))
 
-    # Any additional guns with shop_state != 14 in weapontypes.WEAPONS not already in base_list
+    # Any additional guns whose gun ID or default base kit lacks flags 14 in weapontypes.WEAPONS
     shop_only_locked = []
     for gid, (tp, kind, lname) in sorted(weapontypes.WEAPONS.items(), key=lambda kv: (kv[1][0], kv[1][2] or str(kv[0]))):
         wid = f"{gid:08x}"
-        st = found_unlocks.get(gid)
-        if st is None:
+        state_val, locked_kits, is_shop_locked = _shop_lock_info(gid, found_unlocks)
+        if state_val is None:
             continue
-        state_val = int(st[2])
-        if (state_val & 14) != 14 and (lname or wid in WEAPON_ZH_ALIASES):
+        if is_shop_locked and (lname or wid in WEAPON_ZH_ALIASES):
             if wid not in base_map:
                 shop_only_locked.append({
                     "id": wid,
@@ -1207,6 +1233,7 @@ def _read_weapons_summary(jsav: bytes) -> dict[str, Any]:
                     "typeLabel": WEAPON_TYPE_LABELS_ZH.get(tp, tp),
                     "enTypeLabel": weapontypes.TYPES.get(tp, (tp,))[0],
                     "shopState": state_val,
+                    "shopBaseKitLocked": [f"{k:08x}" for k in locked_kits],
                 })
 
     standouts = []
@@ -1316,8 +1343,10 @@ def _read_weapons_summary(jsav: bytes) -> dict[str, Any]:
 
 
 def _apply_shop_unlocks(jsav: bytes, shop_ids: list[str]) -> tuple[bytes, list[dict[str, Any]]]:
-    """Set UF_VISIBLE|UF_UNLOCKED|UF_PURCHASABLE (14) on listed gun unlock IDs in 6df5d2cf / 7f587594."""
+    """Set UF_VISIBLE|UF_UNLOCKED|UF_PURCHASABLE (14) on listed gun unlock IDs AND their default base kits
+    in 6df5d2cf / 7f587594. Without unlocking the base kit too, the shop renders the weapon as 'Sold Out'."""
     clean_ids: list[int] = []
+    base_kit_ids: set[int] = set()
     for raw in shop_ids:
         s_hex = str(raw).lower().removeprefix("0x")
         if len(s_hex) == 8:
@@ -1325,6 +1354,10 @@ def _apply_shop_unlocks(jsav: bytes, shop_ids: list[str]) -> tuple[bytes, list[d
                 val = int(s_hex, 16)
                 if val not in clean_ids:
                     clean_ids.append(val)
+                for kid in _GUN_BASE_KITS.get(val, []):
+                    base_kit_ids.add(kid)
+                    if kid not in clean_ids:
+                        clean_ids.append(kid)
             except ValueError:
                 pass
     if not clean_ids:
@@ -1335,17 +1368,22 @@ def _apply_shop_unlocks(jsav: bytes, shop_ids: list[str]) -> tuple[bytes, list[d
     where = {u: (blk, i) for blk, (_, ids, _) in blocks.items() for i, u in enumerate(ids)}
     new_blocks = {blk: (n, list(ids), list(st)) for blk, (n, ids, st) in blocks.items()}
     raised: list[str] = []
+    raised_kits: list[str] = []
     unlisted: list[str] = []
     for u in clean_ids:
         loc = where.get(u)
         if loc is None:
-            unlisted.append(f"0x{u:08x}")
+            if u not in base_kit_ids:
+                unlisted.append(f"0x{u:08x}")
             continue
         blk, i = loc
         old = new_blocks[blk][2][i]
         if (old & 14) != 14:
             new_blocks[blk][2][i] = old | 14
-            raised.append(f"0x{u:08x}({old}->{old | 14})")
+            entry = f"0x{u:08x}({old}->{old | 14})"
+            raised.append(entry)
+            if u in base_kit_ids:
+                raised_kits.append(entry)
 
     changed = {blk: v for blk, v in new_blocks.items() if v[2] != blocks[blk][2]}
     if not changed:
@@ -1354,10 +1392,11 @@ def _apply_shop_unlocks(jsav: bytes, shop_ids: list[str]) -> tuple[bytes, list[d
     expect = rangerewards._write_lists(s, changed)
     out = s.build()
     challenges._verify(jsav, out, expect)
-    lbl = f"解锁武器商店购买标记 ({len(raised)} 项)"
+    gun_cnt = len(raised) - len(raised_kits)
+    lbl = f"解锁武器商店购买标记 (武器 {gun_cnt} / 默认基础套件 {len(raised_kits)})"
     if unlisted:
         lbl += f" [未列于清单: {len(unlisted)}]"
-    return out, [{"what": "shop_unlock", "label": lbl, "raised": raised, "unlisted": unlisted}]
+    return out, [{"what": "shop_unlock", "label": lbl, "raised": raised, "raisedBaseKits": raised_kits, "unlisted": unlisted}]
 
 
 def _apply_weapons_edit(jsav: bytes, opts: dict[str, Any]) -> tuple[bytes, list[dict[str, Any]]]:
@@ -1517,8 +1556,8 @@ def _apply_weapons_edit(jsav: bytes, opts: dict[str, Any]) -> tuple[bytes, list[
         try:
             fu, _ = weaponunlocks._lists(s_tmp)
             for gid in weapontypes.WEAPONS:
-                st = fu.get(gid)
-                if st is not None and (st[2] & 14) != 14:
+                _, _, is_locked = _shop_lock_info(gid, fu)
+                if is_locked:
                     wh = f"{gid:08x}"
                     if wh not in all_shop_targets:
                         all_shop_targets.append(wh)

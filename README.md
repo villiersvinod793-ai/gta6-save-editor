@@ -65,7 +65,7 @@
 #### 7. 枪械解锁、金色武器与商店同步解锁（实验性）
 - 按 **13 个武器大类**筛选 + **中英文关键词 / ID 搜索** +「仅看未拥有」「仅看商店未解锁」过滤，支持「全选当前筛选」并自由勾选发给露西娅 / 杰森 / 双人。
 - 分为 4 个子标签页：
-  1. **基础与重型武器（Base & Heavy Guns）**：直接发进武器柜/后备箱，并支持**同步解锁商店购买标记**（`0 → 14`：`UF_VISIBLE | UF_UNLOCKED | UF_PURCHASABLE`）。覆盖尚未到剧情章节解锁的重武器，例如第 5 章才开放购买的 **`GLR40` 六管榴弹炮**、**`H-AT` 火箭筒**、**`LMG 6` 轻机枪** 等（提示：重武器通常在大型军火店如 Big Shots、Woodhatch、Black Eagle、Phil's Ammu-Nation 上架）。
+  1. **基础与重型武器（Base & Heavy Guns）**：直接发进武器柜/后备箱，并支持**同步解锁商店购买标记**（**同时**将武器 ID **与其默认基础套件**抬至 `14`：`UF_VISIBLE | UF_UNLOCKED | UF_PURCHASABLE`，修复只解锁武器 ID 导致商店显示「已售罄」的问题）。覆盖尚未到剧情章节解锁的重武器，例如第 5 章才开放购买的 **`GLR40` 六管榴弹炮**、**`H-AT` 火箭筒**、**`LMG 6` 轻机枪** 等（提示：重武器通常在大型军火店如 Big Shots、Woodhatch、Black Eagle、Phil's Ammu-Nation 上架）。
   2. **传奇 / 奖励 / 剧情枪（Standouts）**：自动检测并补齐依赖的基础武器。
   3. **角色限定 / 金色变体（Variants）**：如 **蒙蒂的 1922 金色手枪**、第 4 章可错过的 **弗朗西斯科的 LMG 6** 等。
   4. **金色镀层 & 仅商店旗标**：支持一键解锁 **靶场 42 金牌 + 12 项奖励**（含 `Gold Plating` 金色镀层、`Stainless Steel`、`Bronze Plating`、`Pocketblast DSG`、`Nightmare KZ-59` 等），并列出无独立配方但仅需抬高商店旗标的武器。
@@ -174,7 +174,7 @@ A clean, dark-themed desktop GUI save editor for **GTA VI (PC launchers / Xbox A
 #### 7. Categorized Weapon Picker, Gold Rewards & Shop Unlock (Experimental)
 - Filter across **13 weapon classes**, search by English/Chinese name or hex ID, filter **Unowned only** / **Shop-locked only**, **Select Filtered**, and choose **Lucia**, **Jason**, or both.
 - **4 Sub-tabs**:
-  1. **Base & Heavy Guns**: Grants guns to weapon locker/trunk and optionally sets **shop unlock flags (`0 → 14`: visible / unlocked / purchasable)** — including story-locked heavy weapons like Ch.5 **`GLR40` rotary grenade launcher**, **`H-AT` RPG**, and **`LMG 6`** (heavy arms typically appear at major gun shops such as Big Shots, Woodhatch, Black Eagle, and Phil's Ammu-Nation).
+  1. **Base & Heavy Guns**: Grants guns to weapon locker/trunk and optionally sets **shop unlock flags (`0 → 14`: visible / unlocked / purchasable) on both the gun ID and its default base kit(s)** (fixing the “Sold Out” bug when only the gun ID was raised) — including story-locked heavy weapons like Ch.5 **`GLR40` rotary grenade launcher**, **`H-AT` RPG**, and **`LMG 6`** (heavy arms typically appear at major gun shops such as Big Shots, Woodhatch, Black Eagle, and Phil's Ammu-Nation).
   2. **Standouts / Rewards / Story Guns**: Auto-queues missing base guns when needed.
   3. **Character / Gold Variants**: Includes **Monty's 1922** and the missable Ch.4 **Francisco's LMG 6**.
   4. **Gold Plating & Shop-Only Flags**: One-click unlock for **42 Shooting Range Golds + 12 Rewards** (incl. `Gold Plating`, `Stainless Steel`, `Bronze Plating`, `Pocketblast DSG`, `Nightmare KZ-59`), plus shop-flag-only locked entries.

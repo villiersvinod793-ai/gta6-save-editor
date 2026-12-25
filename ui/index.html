@@ -795,8 +795,8 @@ function applyStaticI18n() {
   setText("wpnCardTitle", "🔫 自选枪械解锁、金色武器 & 商店同步解锁", "🔫 Weapon Picker, Gold Rewards & Shop Unlock");
   setHtml(
     "wpnIntroHint",
-    "说明：基础与重型武器（如第5章才解锁的 <code>GLR40 六管榴弹炮</code>、<code>H-AT 火箭筒</code>、<code>LMG 6</code>）同时支持<b>直接发进武器柜/后备箱</b>和<b>同步解锁商店购买标记（<code>0→14</code>：可见/解锁/可购买）</b>。提示：重武器通常需要前往<b>大型军火店</b>（如 Big Shots、Woodhatch、Black Eagle、Phil's Ammu-Nation）才能看到商品货架；所有写入均经过防丢校验（实验性，请保留自动备份）。",
-    "Note: Base and heavy guns (e.g. Ch.5-locked <code>GLR40</code>, <code>H-AT</code>, <code>LMG 6</code>) support both <b>direct weapon-locker/trunk grant</b> and <b>shop unlock flag sync (<code>0→14</code>: visible/unlocked/purchasable)</b>. Heavy arms typically appear at <b>major gun shops</b> (Big Shots, Woodhatch, Black Eagle, Phil's Ammu-Nation). All writes pass anti-loss verification (experimental — keep automatic backups)."
+    "说明：基础与重型武器（如第5章才解锁的 <code>GLR40 六管榴弹炮</code>、<code>H-AT 火箭筒</code>、<code>LMG 6</code>）同时支持<b>直接发进武器柜/后备箱</b>和<b>同步解锁商店购买标记</b>。解锁商店会<b>同时将武器 ID 与其默认基础套件抬至 <code>14</code></b>（修复只改武器不改基础套件导致显示「已售罄」的问题）。提示：重武器通常在<b>大型军火店</b>（Big Shots、Woodhatch、Black Eagle、Phil's Ammu-Nation）上架；若已通过「发放」持有，商店也可能提示已拥有/已售罄。",
+    "Note: Base and heavy guns (e.g. Ch.5-locked <code>GLR40</code>, <code>H-AT</code>, <code>LMG 6</code>) support both <b>direct locker/trunk grant</b> and <b>shop unlock sync</b>. Shop unlock now raises <b>both the gun ID and its default base kit(s) to <code>14</code></b> (fixing the “Sold Out” bug when only the gun ID was raised). Heavy arms typically appear at <b>major gun shops</b> (Big Shots, Woodhatch, Black Eagle, Phil's Ammu-Nation)."
   );
   setHtml("wpnTargetLabel", "<strong>发放到角色：</strong>", "<strong>Grant To:</strong>");
   setText("lblWpnTargetLucia", "露西娅 (Lucia)", "Lucia");
@@ -1644,11 +1644,14 @@ function renderWeaponsList(w) {
     box.innerHTML = rows.map(x => {
       const lPill = x.luciaOwned ? `<span class="pill ok">${t("L已有", "L: Owned")}</span>` : `<span class="pill">${t("L未有", "L: Missing")}</span>`;
       const jPill = x.jasonOwned ? `<span class="pill ok">${t("J已有", "J: Owned")}</span>` : `<span class="pill">${t("J未有", "J: Missing")}</span>`;
+      const kitLocked = x.shopBaseKitLocked && x.shopBaseKitLocked.length > 0;
       const sPill = !x.shopKnown
         ? `<span class="pill">${t("商店未列", "Not in shop")}</span>`
-        : x.shopLocked
-          ? `<span class="pill warn">${t(`商店锁定(${x.shopState})`, `Shop locked (${x.shopState})`)}</span>`
-          : `<span class="pill ok">${t(`商店已解(${x.shopState})`, `Shop open (${x.shopState})`)}</span>`;
+        : (kitLocked && (x.shopState & 14) === 14)
+          ? `<span class="pill warn">${t(`缺基础套件(${x.shopBaseKitLocked.length})`, `Base kit locked (${x.shopBaseKitLocked.length})`)}</span>`
+          : x.shopLocked
+            ? `<span class="pill warn">${t(`商店锁定(${x.shopState})`, `Shop locked (${x.shopState})`)}</span>`
+            : `<span class="pill ok">${t(`商店已解(${x.shopState})`, `Shop open (${x.shopState})`)}</span>`;
       const expPill = x.experimental ? `<span class="pill warn">${t("实验", "Exp")}</span>` : "";
       const addDis = (x.luciaOwned && x.jasonOwned) ? "disabled" : "";
       const shopDis = (!x.shopLocked || WEAPON_SEL.unlockAllShop) ? "disabled" : "";
@@ -1760,16 +1763,22 @@ function renderWeaponsList(w) {
         <div class="wpn-sub">ID: <code>0x${it.id}</code></div>
       </div>
     </div>`).join("");
-  const sOnlyRows = (w.shopOnlyLocked || []).map(it => `
+  const sOnlyRows = (w.shopOnlyLocked || []).map(it => {
+    const kitL = it.shopBaseKitLocked && it.shopBaseKitLocked.length > 0;
+    const lockTxt = (kitL && (it.shopState & 14) === 14)
+      ? t(`缺基础套件(${it.shopBaseKitLocked.length})`, `Base kit locked (${it.shopBaseKitLocked.length})`)
+      : t(`商店锁定(${it.shopState})`, `Shop locked (${it.shopState})`);
+    return `
     <div class="wpn-row">
       <div class="wpn-info">
-        <div class="wpn-title"><span>${esc(wName(it))}</span><span class="pill">${esc(wType(it))}</span><span class="pill warn">${t(`商店锁定(${it.shopState})`, `Shop locked (${it.shopState})`)}</span></div>
-        <div class="wpn-sub">${LANG === "en" ? "" : esc(it.enLabel) + " · "}<code>0x${it.id}</code>${t("（无独立配方，仅解锁商店旗标）", " (shop flag only)")}</div>
+        <div class="wpn-title"><span>${esc(wName(it))}</span><span class="pill">${esc(wType(it))}</span><span class="pill warn">${lockTxt}</span></div>
+        <div class="wpn-sub">${LANG === "en" ? "" : esc(it.enLabel) + " · "}<code>0x${it.id}</code>${t("（无独立配方，仅解锁商店旗标与默认套件）", " (shop flag + base kit)")}</div>
       </div>
       <div class="wpn-actions">
         <label class="chk"><input type="checkbox" class="wpn-shop-chk" data-id="${it.id}" ${(WEAPON_SEL.shopIds.has(it.id) || WEAPON_SEL.unlockAllShop) ? "checked" : ""} ${WEAPON_SEL.unlockAllShop ? "disabled" : ""} /> ${t("解锁商店", "Shop Unlock")}</label>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
   box.innerHTML = `
     <div class="row" style="margin-bottom:8px;">
       <div class="row-label">
